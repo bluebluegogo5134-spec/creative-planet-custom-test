@@ -13,6 +13,14 @@
     />
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=2" />
     <title>创作星球</title>
+    <script>
+      document.documentElement.classList.add('hero-assets-managed');
+      setTimeout(function () {
+        if (!document.documentElement.dataset.heroCoordinatorStarted) document.documentElement.classList.remove('hero-assets-managed');
+      }, 10000);
+    </script>
+    <link rel="stylesheet" href="./assets/hero-lettering-v1-2.css">
+    <script type="module" src="./assets/hero-presentation-v1-2.js"></script>
     <script type="module" crossorigin src="/creative-planet-custom-test/assets/index-D-DRSgVZ.js"></script>
     <link rel="stylesheet" crossorigin href="/creative-planet-custom-test/assets/index-Cd8PHT_u.css">
   </head>
