@@ -1,0 +1,105 @@
+/* Fixed wordmarks, drawn once. Do not regenerate on page load. */
+.fixed-hero-art .page-hero .page-hero-copy,.fixed-hero-art .review-hero-v2 .review-hero-copy{mix-blend-mode:multiply}
+.fixed-hero-art .page-hero-projects{--title-atlas-pos:-46px -21px}
+.fixed-hero-art .page-hero-connection{--title-atlas-pos:-46px -64px}
+.fixed-hero-art .page-hero-plan{--title-atlas-pos:-46px -109px}
+.fixed-hero-art .review-hero-v2{--title-atlas-pos:-44px -151px}
+.fixed-hero-art .page-hero .page-hero-copy h1,.fixed-hero-art .review-hero-v2 .review-hero-title{
+ color:transparent;position:relative;text-shadow:none;
+}
+.fixed-hero-art .page-hero .page-hero-copy h1::after,.fixed-hero-art .review-hero-v2 .review-hero-title::after{
+ content:"";position:absolute;left:0;top:0;right:auto;width:112px;height:28px;opacity:1;
+ background:url("./hero-lettering/hero-headings-atlas.webp") var(--title-atlas-pos)/196px 196px no-repeat;
+ transform:none;pointer-events:none;
+}
+
+
+
+.fixed-hero-art .page-hero .page-hero-copy p,.fixed-hero-art .review-hero-v2 .review-hero-subtitle,
+.fixed-hero-art .review-hero-v2 .review-hero-copy blockquote{
+ color:transparent;position:relative;text-shadow:none;
+}
+.fixed-hero-art .page-hero .page-hero-copy p{min-height:34px;}
+.fixed-hero-art .page-hero .page-hero-copy p::before,.fixed-hero-art .page-hero .page-hero-copy p::after,
+.fixed-hero-art .review-hero-v2 .review-hero-subtitle::before,
+.fixed-hero-art .review-hero-v2 .review-hero-copy blockquote::before{
+ content:"";position:absolute;left:0;top:0;pointer-events:none;background-repeat:no-repeat;
+}
+.fixed-hero-art .page-hero .page-hero-copy p::after{top:18px;}
+.fixed-hero-art .review-hero-v2 .review-hero-copy blockquote{min-height:61px;}
+.fixed-hero-art .page-hero-projects p::before{width:91.92px;height:15.00px;background-image:url("./hero-lettering/project-copy-atlas.webp");background-size:218.20px auto;background-position:-17.70px -4.29px;}
+.fixed-hero-art .page-hero-projects p::after{width:88.35px;height:15.65px;background-image:url("./hero-lettering/project-copy-atlas.webp");background-size:218.20px auto;background-position:-114.25px -3.67px;}
+.fixed-hero-art .page-hero-connection p::before{width:67.98px;height:15.00px;background-image:url("./hero-lettering/original-copy-atlas.webp");background-size:239.49px auto;background-position:-12.37px -4.67px;}
+.fixed-hero-art .page-hero-connection p::after{width:104.43px;height:15.00px;background-image:url("./hero-lettering/original-copy-atlas.webp");background-size:239.49px auto;background-position:-85.27px -3.46px;}
+.fixed-hero-art .page-hero-plan p::before{width:71.95px;height:16.00px;background-image:url("./hero-lettering/original-copy-atlas.webp");background-size:257.23px auto;background-position:-14.22px -24.23px;}
+.fixed-hero-art .page-hero-plan p::after{width:86.74px;height:15.00px;background-image:url("./hero-lettering/original-copy-atlas.webp");background-size:257.23px auto;background-position:-91.36px -25.10px;}
+.fixed-hero-art .log-period-week .review-hero-subtitle::before{width:118.98px;height:15.00px;background-image:url("./hero-lettering/original-copy-atlas.webp");background-size:262.55px auto;background-position:-14.10px -45.92px;}
+.fixed-hero-art .log-period-month .review-hero-subtitle::before{width:129.95px;height:15.00px;background-image:url("./hero-lettering/original-copy-atlas.webp");background-size:257.23px auto;background-position:-13.35px -64.97px;}
+.fixed-hero-art .log-period-quarter .review-hero-subtitle::before{width:115.74px;height:15.00px;background-image:url("./hero-lettering/original-copy-atlas.webp");background-size:257.23px auto;background-position:-13.50px -85.42px;}
+.fixed-hero-art .log-period-half .review-hero-subtitle::before{width:135.64px;height:15.00px;background-image:url("./hero-lettering/original-copy-atlas.webp");background-size:248.36px auto;background-position:-12.86px -102.60px;}
+.fixed-hero-art .log-period-year .review-hero-subtitle::before{width:126.16px;height:16.04px;background-image:url("./hero-lettering/review-copy-atlas.webp");background-size:191.59px auto;background-position:-15.96px -5.16px;}
+.fixed-hero-art .review-hero-v2 .review-hero-copy blockquote::before{width:101.43px;height:62.00px;background-image:url("./hero-lettering/review-copy-atlas.webp");background-size:191.59px auto;background-position:-14.98px -27.51px;}
+
+/* Approved 390px review layout. Only the artwork headers are in scope. */
+.fixed-home-art .home-hero .hero-copy {
+  top: max(51px, calc(env(safe-area-inset-top) + 12px));
+  left: 6%; width: 47%; mix-blend-mode: multiply;
+}
+.fixed-home-art .home-hero .hero-copy > span {
+  position: relative; color: transparent; font-size: 11px; font-weight: 500; letter-spacing: .16em;
+}
+.fixed-home-art .home-hero .hero-copy > span::after {
+  width: 15px; background: #9f71496e; transform: none;
+}
+.fixed-home-art .home-hero .hero-copy > span::before {
+  content: ""; position: absolute; left: -1px; top: 1px;
+  width: 54px; height: 15px;
+  background: url("./hero-lettering/ink-caption.webp") -51px -18px / 154px auto no-repeat;
+  pointer-events: none;
+}
+.fixed-home-art .home-hero .hero-copy .home-art-title {
+  position: relative; display: block; width: min(184px, 48vw); height: auto; aspect-ratio: 184 / 58;
+  background: url("./hero-lettering/ref-lettering.webp") 50% 52.5% / 116.5% auto no-repeat;
+  text-shadow: none !important;
+}
+.fixed-home-art .home-hero .hero-copy .home-art-title > span {
+  position: absolute !important; inline-size: 1px !important; block-size: 1px !important;
+  overflow: hidden; white-space: nowrap !important; clip-path: inset(50%);
+}
+
+.fixed-hero-art .page-hero .page-hero-copy {
+  left: var(--ink-x, 6%); top: max(var(--ink-y, 43px), calc(env(safe-area-inset-top) + 12px));
+  width: var(--ink-width, 38%);
+}
+.fixed-hero-art .page-hero-projects { --ink-x: 6.2%; --ink-y: 49px; --ink-width: 34%; }
+.fixed-hero-art .page-hero-connection { --ink-width: 39%; }
+.fixed-hero-art .page-hero-plan { --ink-x: 6.2%; --ink-width: 37%; }
+.fixed-hero-art .page-hero .page-hero-ornament { display: none; }
+.fixed-hero-art .page-hero .page-hero-copy h1,
+.fixed-hero-art .review-hero-v2 .review-hero-title {
+  font-weight: 400; font-size: clamp(23px, 6.3vw, 31px); line-height: 1.17;
+  letter-spacing: .06em;
+}
+.fixed-hero-art .page-hero .page-hero-copy p,
+.fixed-hero-art .review-hero-v2 .review-hero-subtitle {
+  font-size: 13px; line-height: 1.44; margin: 7px 0 0; font-weight: 400;
+}
+.fixed-hero-art .review-hero-v2 .review-hero-copy {
+  position: absolute; top: max(43px, calc(env(safe-area-inset-top) + 12px)); left: 6%;
+  width: 40%; padding: 0; text-shadow: none;
+}
+.fixed-hero-art .review-hero-v2 .review-hero-subtitle { white-space: nowrap; }
+.fixed-hero-art .review-hero-v2 .review-hero-divider {
+  display: block; width: 58px; height: 10px; border: 0; margin: 5px 0 3px;
+  background: url("./hero-lettering/pen-tail.svg") 0 0 / 100% 100% no-repeat;
+  color: transparent; overflow: hidden;
+}
+.fixed-hero-art .review-hero-v2 .review-hero-copy blockquote {
+  font-size: 13px; line-height: 1.43; letter-spacing: .018em; font-weight: 400;
+}
+
+/* Reserve the header, but paint neither its background nor printed fallback
+   while the illustration AND the fixed lettering for this view are decoding. */
+.hero-assets-managed :is(.home-hero, .page-hero, .review-hero-v2):not([data-hero-state]) {
+  visibility: hidden;
+}
