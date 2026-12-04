@@ -75,13 +75,9 @@
   display:flex; gap:.25rem; align-items:center; font-size:.9rem; overflow-wrap:anywhere;
 }
 .cp-habit-card>small { line-height:1.4; font-size:.76rem; color:#50636a; }
-.cp-habit-recent summary { min-height:44px; display:flex; align-items:center; cursor:pointer; }
-.cp-habit-recent summary::after { content:"▾"; margin-inline-start:.4rem; }
-.cp-habit-recent[open] summary::after { content:"▴"; }
-.cp-habit-recent ul,.cp-habit-progress ul { list-style:none; margin:0; padding:0; }
-.cp-habit-recent li,.cp-habit-progress li {
-  display:flex; align-items:center; gap:.35rem; padding:.16rem 0; font-size:.86rem;
-}
+.cp-habit-record-row .cp-habit-picture { width:24px; height:24px; }
+.cp-habit-progress ul { list-style:none; margin:0; padding:0; }
+.cp-habit-progress li { display:flex; align-items:center; gap:.35rem; padding:.16rem 0; font-size:.86rem; }
 .cp-habit-progress li { justify-content:space-between; }
 .cp-habit-progress li span { display:flex; align-items:center; gap:.25rem; overflow-wrap:anywhere; }
 .cp-habit-progress li strong { flex:none; }

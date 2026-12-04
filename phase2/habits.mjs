@@ -53,7 +53,8 @@ export function normalizeHabits(value) {
   })
   return {
     version:1, enabled:value.enabled !== false, items:asItems(value.items),
-    versions:[...versions.values()].sort((a,b)=>a.fromWeek.localeCompare(b.fromWeek)), checkins
+    versions:[...versions.values()].sort((a,b)=>a.fromWeek.localeCompare(b.fromWeek)), checkins,
+    ...(typeof value.legacyPlanHabitId==='string' && value.legacyPlanHabitId!==GYM_HABIT_ID ? {legacyPlanHabitId:value.legacyPlanHabitId} : {})
   }
 }
 
@@ -94,7 +95,16 @@ export function configureHabits(config, draft, {weekStart,nextWeek}) {
   const versions = config.versions.filter(v=>v.fromWeek < weekStart)
   versions.push({fromWeek:weekStart, enabled:versionNow.enabled, items:current},
     {fromWeek:nextWeek, enabled, items})
-  return {...config, enabled, items, versions}
+  const before = config.items.filter(item=>item.active)
+  const after = items.filter(item=>item.active)
+  const priorSubstitute = before.length===1 && before[0].id!==GYM_HABIT_ID ? before[0].id : undefined
+  const newSubstitute = after.length===1 && after[0].id!==GYM_HABIT_ID ? after[0].id : undefined
+  const savedSubstitute = [config.legacyPlanHabitId,priorSubstitute,newSubstitute]
+    .find(id=>id && after.some(item=>item.id===id))
+  const result = {...config,enabled,items,versions}
+  if(savedSubstitute)result.legacyPlanHabitId=savedSubstitute
+  else delete result.legacyPlanHabitId
+  return result
 }
 
 export function addHabitCheckIn(config, habitId, dayKey, now, id = idFor('checkin:')) {
@@ -141,6 +151,29 @@ export function selectHabitReview(config,{start,end,currentWeek,currentWeekEnd=c
   }
   const primary=items.find(x=>x.id===GYM_HABIT_ID)??items[0]
   return {items,primary}
+}
+
+/** Only one enabled habit gets an individual connection label; lists behave as a group. */
+export function activeHabitItems(config) {
+  return config?.enabled ? config.items.filter(habit=>habit.active) : []
+}
+
+export function habitConnectionLabel(config, items=activeHabitItems(config)) {
+  if (items.length !== 1) return '习惯打卡'
+  const name=items[0].name
+  return name.endsWith('打卡') ? name : name+'打卡'
+}
+
+/** Native sessions and local habit check-ins are disjoint stores and share one sorted UI list. */
+export function recentConnectionRows({config,sessions=[],limit=12}) {
+  const native=sessions.map(record=>({
+    kind:'session',key:'session:'+record.id,record,
+    at:Number.isFinite(record.endedAt)?record.endedAt:Number.isFinite(record.createdAt)?record.createdAt:0
+  }))
+  const habits=(config?.checkins??[]).map(record=>({
+    kind:'habit',key:'habit:'+record.id,record,at:record.at
+  }))
+  return [...native,...habits].sort((a,b)=>b.at-a.at).slice(0,limit)
 }
 
 /** Dexie transaction prevents two tabs/check-in clicks from silently overwriting each other. */
@@ -243,6 +276,10 @@ export function createHabits({React,db,getWeekStart,toDateKey,addDays}) {
           draft ? button('取消修改',{disabled:busy,onClick:()=>{setDraft(null);setStatus('');setFocusId('')}}) : null),
         h('p',{role:'status',className:'cp-habit-hint'},status || (draft?'有改动尚未保存。':''))))
   }
+  function HabitConnectionLabel() {
+    const {config}=useHabits()
+    return habitConnectionLabel(config)
+  }
   function HabitCheckIns({sessions=[],plannedIds=[],onGymCheckIn,onOpenGym,onManageHabits,showGym=true}) {
     const {config,error} = useHabits()
     const [expanded,setExpanded] = useState(false)
@@ -252,8 +289,8 @@ export function createHabits({React,db,getWeekStart,toDateKey,addDays}) {
     if (error) return hint(error)
     if (!config) return hint('正在读取习惯…')
     const today = toDateKey(Date.now())
-    const items = config.enabled ? config.items.filter(x=>x.active&&(showGym||x.id!==GYM_HABIT_ID)) : []
-    const log = [...config.checkins].sort((a,b)=>b.at-a.at).slice(0,5)
+    const items = activeHabitItems(config).filter(x=>showGym||x.id!==GYM_HABIT_ID)
+    const heading = habitConnectionLabel(config,items)
     const pendingUndo = ownUndo && config.checkins.some(row=>row.id===ownUndo)
     const activeGym = !!(onGymCheckIn || onOpenGym)
     async function record(habit) {
@@ -271,8 +308,8 @@ export function createHabits({React,db,getWeekStart,toDateKey,addDays}) {
       } catch (failure) {setStatus(failure.message||'打卡失败，请重试。')}
       finally {setBusy(false)}
     }
-    return h('section',{className:'cp-habit-section', 'aria-label':'习惯打卡'},
-      h('h2',null,'习惯打卡'),
+    return h('section',{className:'cp-habit-section', 'aria-label':heading},
+      h('h2',null,heading),
       !items.length ? hint('没有可打卡的习惯。可在「我的目标」启用或添加。') :
       h('div',{className:'cp-habit-grid'},(expanded?items:items.slice(0,4)).map(item=>{
         const count=countHabit(config,item.id,today,today,sessions)
@@ -291,9 +328,37 @@ export function createHabits({React,db,getWeekStart,toDateKey,addDays}) {
           finally {setBusy(false)}
         }}) : null,
         onManageHabits ? button('管理习惯',{onClick:onManageHabits}) : null),
-      h('p',{role:'status',className:'cp-habit-hint'},status),
-      log.length ? h('details',{className:'cp-habit-recent'},h('summary',null,'最近习惯记录'),
-        h('ul',null,log.map(row=>h('li',{key:row.id},picture(row.icon),row.name,' · '+row.dateKey)))) : null)
+      h('p',{role:'status',className:'cp-habit-hint'},status))
+  }
+
+  function HabitRecentRecords({sessions=[],renderSession,limit=12}) {
+    const {config,error}=useHabits()
+    const [status,setStatus]=useState('')
+    const [pendingID,setPendingID]=useState('')
+    const rows=recentConnectionRows({config,sessions,limit})
+    async function remove(id) {
+      if (pendingID || !globalThis.confirm?.('确定删除这条记录吗？此操作不能撤销。')) return
+      setPendingID(id)
+      setStatus('')
+      try {
+        await write(data=>({...data,checkins:data.checkins.filter(row=>row.id!==id)}))
+        setStatus('已删除这条习惯记录。')
+      } catch {setStatus('没能删除记录，请重试。')}
+      finally {setPendingID('')}
+    }
+    if (!rows.length) return h('p',{className:'empty-copy'},error||'还没有记录，先从今天的一小步开始。')
+    return h(React.Fragment,null,rows.map(({kind,key,record})=>{
+      if (kind==='session') return h(React.Fragment,{key},renderSession?.(record))
+      return h('div',{className:'record-row cp-habit-record-row',key},
+        h('div',{className:'session-line'},
+          h('span',{className:'session-type-art','aria-hidden':true},picture(record.icon)),
+          h('span',{className:'session-date'},record.dateKey.slice(5)),
+          h('div',null,h('b',null,record.name),h('small',null,'习惯打卡')),
+          h('strong',null,'已打卡')),
+        h('div',{className:'record-actions'},
+          h('button',{type:'button',className:'delete-button',disabled:!!pendingID,
+            'aria-label':'删除'+record.name+'打卡',onClick:()=>void remove(record.id)},'删除')))
+    }),h('p',{className:'cp-habit-hint',role:'status'},status))
   }
   function HabitPlanEditor({value=[],onChange}) {
     const {config,error} = useHabits()
@@ -362,5 +427,5 @@ export function createHabits({React,db,getWeekStart,toDateKey,addDays}) {
         return h('li',{key:item.id},h('span',null,picture(item.icon),item.name),h('strong',null,count+(range?' 次':' / '+item.count+' 次')))
       })))
   }
-  return {HabitSettings,HabitCheckIns,HabitPlanEditor,HabitPlanIcons,HabitProgress,HabitReviewOrbit,HomeHabitMetrics,useHabits}
+  return {HabitSettings,HabitConnectionLabel,HabitCheckIns,HabitRecentRecords,HabitPlanEditor,HabitPlanIcons,HabitProgress,HabitReviewOrbit,HomeHabitMetrics,useHabits}
 }

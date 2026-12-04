@@ -24,14 +24,14 @@
   background:#fffcf1c2; color:#526d7b;
 }
 .phase2-settings-icon {
-  display:block; width:18px; height:18px; object-fit:contain; flex:none;
+  display:block; width:20px; height:20px; object-fit:contain; flex:none;
 }
 .phase2-nav-icon {
-  display:block; width:29px; height:29px; object-fit:contain; pointer-events:none;
+  display:block; width:38px; height:38px; border-radius:0; object-fit:contain; pointer-events:none;
 }
 @media (max-width:350px) {
   .phase2-home-controls .phase2-home-settings {gap:2px;padding-inline:3px}
-  .phase2-settings-icon {width:16px;height:16px}
+  .phase2-settings-icon {width:17px;height:17px}
 }
 .nav-item.active .phase2-nav-icon {
   filter:saturate(1.04) drop-shadow(0 3px 4px #5368992e);
@@ -43,4 +43,15 @@
   .phase2-creative-goals .section-heading {column-gap:5px}
   .phase2-creative-goals .section-heading h2 {font-size:16px}
 }
-.phase2-home-plan-icon{width:20px;height:20px;object-fit:contain;display:block}
+
+/* A planned habit uses the existing large choice and calendar art slots. */
+.phase2-main-plan-choices button{min-width:0;overflow-wrap:anywhere}
+.phase2-main-plan-choices .phase2-choice-habit-art{width:34px;height:34px;object-fit:contain;display:block}
+:is(.day-chip,.calendar-day) .phase2-day-art{
+  position:relative;display:flex;align-items:center;justify-content:center;
+  width:100%;min-width:0;gap:1px;
+}
+:is(.day-chip,.calendar-day) .phase2-day-art > *{min-width:0}
+.day-chip .phase2-day-habit-art,.day-chip .phase2-day-art.with-habits img{width:19px;height:22px;object-fit:contain}
+.calendar-day .phase2-day-habit-art,.calendar-day .phase2-day-art.with-habits img{width:23px;height:26px;object-fit:contain}
+.phase2-day-art .phase2-day-more{position:absolute;right:0;bottom:-3px;background:#f9f4e8;color:#526877;font:700 8px/1 sans-serif;border-radius:4px;padding:1px}

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   HABIT_ICONS, HABITS_KEY, GYM_HABIT_ID, normalizeHabits, configureHabits,
-  habitTargetsForWeek, habitViewForWeek, addHabitCheckIn, countHabit, selectHabitReview, usesNativeGym, habitIdsOfPlan, makeHabitsRepository
+  habitTargetsForWeek, habitViewForWeek, addHabitCheckIn, countHabit, selectHabitReview, usesNativeGym, habitIdsOfPlan, makeHabitsRepository, habitConnectionLabel, activeHabitItems, recentConnectionRows
 } from './habits.mjs'
 
 const require = createRequire(import.meta.url)
@@ -102,6 +102,30 @@ test('review orbit chooses one active primary and supplies no stale icon when ha
     assert.equal(disabled.primary.id,walk.id)
     assert.equal(selectHabitReview({...configured,enabled:false},period).primary,undefined)
   }
+})
+
+test('the connection tab names the single saved replacement and recent records interleave both sources once', () => {
+  const config=normalizeHabits()
+  assert.equal(habitConnectionLabel(config),'健身打卡')
+  let saved=configureHabits(config,{enabled:true,items:[{...config.items[0],name:'散步',icon:'walk'}]},week)
+  assert.equal(activeHabitItems(saved).length,1)
+  assert.equal(habitConnectionLabel(saved),'散步打卡')
+  assert.equal(habitConnectionLabel({...saved,items:[...saved.items,reading]}),'习惯打卡')
+  assert.equal(habitConnectionLabel({...saved,enabled:false}),'习惯打卡')
+  assert.equal(habitConnectionLabel({...saved,items:[{...saved.items[0],name:'晨读打卡'}]}),'晨读打卡')
+  saved=addHabitCheckIn(saved,GYM_HABIT_ID,'2026-12-01',3000,'new-walk')
+  const native=[
+    {id:'recent-project',endedAt:3500,type:'研究'},
+    {id:'old-gym',endedAt:2000,type:'健身',activityId:'builtin:健身'}
+  ]
+  const rows=recentConnectionRows({config:saved,sessions:native})
+  assert.deepEqual(rows.map(({kind,key,record})=>[kind,key,record.name??record.type]),[
+    ['session','session:recent-project','研究'],
+    ['habit','habit:new-walk','散步'],
+    ['session','session:old-gym','健身']
+  ])
+  assert.equal(recentConnectionRows({config:saved,sessions:native,limit:2}).length,2)
+  assert.equal(countHabit(saved,GYM_HABIT_ID,week.weekStart,'2026-12-06',[{...native[1],dateKey:'2026-12-01'}]),2)
 })
 
 test('same-day check-ins remain independent, names immutable after rename, bad draft rejected', () => {
