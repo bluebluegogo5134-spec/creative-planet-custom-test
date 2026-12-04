@@ -8,7 +8,7 @@ modules=root/'phase2'
 base='index-voyage-4b33e7b2b.js'
 logbase='voyage-logbook-c0e50ce10.js'
 files=['shell','profile','habits','activities-goals']
-revision=sha256(b''.join((modules/(f+s)).read_bytes() for f in files for s in ['.mjs','.css'])+(modules/'backup.mjs').read_bytes()+(modules/'habit-plan.mjs').read_bytes()+b''.join(p.read_bytes() for p in sorted((modules/'assets').glob('*-watercolor.webp')))).hexdigest()[:12]
+revision=sha256(b''.join((modules/(f+s)).read_bytes() for f in files for s in ['.mjs','.css'])+(modules/'backup.mjs').read_bytes()+(modules/'habit-plan.mjs').read_bytes()+(modules/'plan-activity.mjs').read_bytes()+b''.join(p.read_bytes() for p in sorted((modules/'assets').glob('*-watercolor.webp')))).hexdigest()[:12]
 def one(s,a,b):
     a=a.replace('~',chr(96));b=b.replace('~',chr(96))
     if s.count(a)!=1: raise ValueError(f'Expected unique baseline anchor: {a[:180]!r}, found {s.count(a)}')
@@ -102,19 +102,22 @@ def plan(s):
     b=s.index('async function m()',a)
     s=s[:a]+'''const {config:habitConfig}=Phase2Habits.useHabits();
     const selectedHabitIds=phase2SelectedIds(f,habitConfig);
-    function p(type,periods,habitIds=selectedHabitIds){
+    function p(type,periods,habitIds=selectedHabitIds,activity=f.planActivity){
+      const planActivity=type==="创作"?planActivitySnapshot(activity):undefined;
       if(type==="自由"&&habitIds.length)type="健身";
       const original=l[a], normalized=z.filter(slot=>(type!=="自由"||habitIds.length>0)&&periods.includes(slot));
       c(old=>{const draft={...old}, existing=old[a]??original;
-        if(type===original.type&&normalized.join()===original.periods.join()&&habitIds.join()===phase2SelectedIds(original,habitConfig).join())delete draft[a];
-        else draft[a]={...existing,type,periods:normalized,habitIds,activityId:void 0,start:"",end:"",countsAsPlannedNode:type==="创作"};
+        if(type===original.type&&normalized.join()===original.periods.join()&&habitIds.join()===phase2SelectedIds(original,habitConfig).join()&&planActivity?.id===original.planActivity?.id)delete draft[a];
+        else draft[a]={...existing,type,periods:normalized,habitIds,planActivity,activityId:void 0,start:"",end:"",countsAsPlannedNode:type==="创作"};
         return draft;});
     }'''+s[b:]
-    s=one(s,'每天选一个大类，标记大致时段。计划外的创作也会计入实际节点。~})]}),','每天选一个大类，也可以加上当天想做的习惯。计划外的创作也计入实际节点。~}),'+J('Phase2PlanTarget','{weekStart:e}')+'] } ),')
+    start=s.index('(0,R.jsxs)(`article`,{className:`card weekly-goal-card`')
+    end=s.index('(0,R.jsxs)(`article`,{className:`card weekly-planner`',start)
+    s=s[:start]+J('Phase2PlanTarget','{weekStart:e}')+','+s[end:]
     s=one(s,J('~span~','{children:t(e.type,~calendar-feather-icon~)}')+','+J('~small~','{children:e.type}'),J('Phase2PlanDayArt','{item:e,config:habitConfig,icon:t}'))
     a=s.index('(0,R.jsxs)(`fieldset`,{children:[(0,R.jsx)(`legend`,{children:`这一天是什么日子？`})')
     b=s.index('f.type!==`自由`&&',a)
-    s=s[:a]+J('Phase2DayChoices','{item:f,types:at,icon:t,config:habitConfig,change:p}')+','+s[b:]
+    s=s[:a]+J('Phase2DayChoices','{key:f.dayIndex,item:f,types:at,icon:t,config:habitConfig,change:p}')+','+s[b:]
     s=one(s,'f.type!==~自由~&&','(f.type!==~自由~&&f.type!==~健身~||selectedHabitIds.length>0)&&')
     s=one(s,','+J('ft','{week:e}'),'')
     return s
@@ -127,7 +130,8 @@ import {createSettingsShell} from "../phase2/shell.mjs?v=REV";
 import {createProfile} from "../phase2/profile.mjs?v=REV";
 import {createHabits} from "../phase2/habits.mjs?v=REV";
 import {activePlanHabits,resolveDayHabits,planVisual,toggleDayHabit} from "../phase2/habit-plan.mjs?v=REV";
-import {createActivitiesGoals,resolveCoreTarget as phase2CoreTarget,summarizeCoreWeek as phase2Summary} from "../phase2/activities-goals.mjs?v=REV";
+import {createActivitiesGoals,editCatalogRow,resolveCoreTarget as phase2CoreTarget,summarizeCoreWeek as phase2Summary} from "../phase2/activities-goals.mjs?v=REV";
+import {activePlanActivities,planActivitySnapshot,viewPlanActivity} from "../phase2/plan-activity.mjs?v=REV";
 import {validBackup as phase2ValidBackup,historicalActivityRow as phase2History} from "../phase2/backup.mjs?v=REV";
 '''.replace('REV',revision)
 glue='''
@@ -158,23 +162,30 @@ function Phase2HomeControls({goTo,showSeal,passed}){
 function Phase2PlanTarget({weekStart}){
   const goals=L(state=>state.goals),target=A(goals,weekStart);
   const labels=[target.nodesEnabled&&target.nodes+" 个节点",target.minutesEnabled&&target.minutes/60+" 小时",target.daysEnabled&&target.days+" 天"].filter(Boolean);
-  return _.createElement("p",{className:"phase2-plan-target"},labels.length?"本周目标："+labels.join(" · "):"本周未启用核心创作目标。");
+  return _.createElement("p",{className:"card phase2-week-target","aria-label":"本周目标"},labels.length?labels.join(" · "):"未启用本周目标");
 }
 const phase2SelectedIds=(day,config)=>resolveDayHabits(day,config).map(habit=>habit.id);
 function Phase2HabitArt({habit,className,icon}){
   return habit.id==="habit:gym"&&habit.icon==="gym" ? icon("健身",className)
     : _.createElement("img",{className,src:phase2Art("habits/habit-"+habit.icon+".webp"),alt:""});
 }
+function phase2PlanIcon({base,activity,icon,className}){
+  const h=_.createElement;
+  if(base==="自由")return h("img",{className:"phase2-free-plan-art "+className,src:phase2Art("plan-free-watercolor.webp"),alt:""});
+  if(base==="创作"&&activity?.icon&&activity.icon!=="feather")return h(et,{name:activity.icon,className:"phase2-plan-type-art "+className});
+  return icon(base,className);
+}
 function Phase2PlanDayArt({item,config,icon,home=false,complete=false}){
   const h=_.createElement,{base,habitsOnly,selected,label}=planVisual(item,config);
+  const activity=viewPlanActivity(item,L(s=>s.activities));
   const slots=habitsOnly?2:1, shown=selected.slice(0,slots);
   const showBase=!habitsOnly;
   return h(_.Fragment,null,
     h("span",{className:"phase2-day-art"+(selected.length?" with-habits":""),title:selected.map(x=>x.name).join("、")},
-      showBase&&icon(base,home?"week-feather-icon":"calendar-feather-icon"),
+      showBase&&phase2PlanIcon({base,activity,icon,className:home?"week-feather-icon":"calendar-feather-icon"}),
       ...shown.map(habit=>h(Phase2HabitArt,{key:habit.id,habit,icon,className:"phase2-day-habit-art"})),
       selected.length>shown.length&&h("i",{className:"phase2-day-more"},"+"+(selected.length-shown.length))),
-    h("small",null,complete?"完成":label));
+    h("small",null,complete?"完成":activity?.name??label));
 }
 function Phase2HomeDayPlan({item,complete}){
   const {config}=Phase2Habits.useHabits();
@@ -182,7 +193,21 @@ function Phase2HomeDayPlan({item,complete}){
 }
 function Phase2DayChoices({item,types,icon,config,change}){
   const h=_.createElement,{base,habitsOnly,selected}=planVisual(item,config);
+  const catalog=L(s=>s.activities), busy=L(s=>s.busy);
+  const [creating,setCreating]=_.useState(false),[draft,setDraft]=_.useState(""),[error,setError]=_.useState("");
+  const activities=activePlanActivities(catalog), activity=viewPlanActivity(item,catalog);
   const active=activePlanHabits(config),ids=selected.map(habit=>habit.id);
+  const choose=activity=>change("创作",item.periods,ids,activity??null);
+  async function add(){
+    setError("");
+    try{
+      const row={id:"activity-"+crypto.randomUUID(),name:draft.trim(),icon:"feather",countsAsGoal:true,active:true};
+      const state=L.getState();
+      await state.saveActivities(editCatalogRow(state.activities,row));
+      if(L.getState().error)throw Error(L.getState().error);
+      choose(row);setDraft("");setCreating(false);
+    }catch(e){setError(e.message)}
+  }
   const pick=habit=>{
     const next=toggleDayHabit(item,ids,habit.id);
     change(next.type,item.periods,next.ids);
@@ -193,10 +218,22 @@ function Phase2DayChoices({item,types,icon,config,change}){
   return h("fieldset",null,h("legend",null,"这一天怎么安排？"),
     h("div",{className:"plan-choice-grid phase2-main-plan-choices"},
       ...types.filter(choice=>choice.type!=="健身").map(choice=>
-        chip(choice.type,choice.label,!habitsOnly&&base===choice.type,icon(choice.type,"choice-feather-icon"),
+        chip(choice.type,choice.type==="创作"?(activity?.name??"创作"):choice.label,!habitsOnly&&base===choice.type,
+          phase2PlanIcon({base:choice.type,activity,icon,className:"choice-feather-icon"}),
           ()=>change(choice.type,item.periods,ids))),
       ...active.map(habit=>chip(habit.id,habit.name,ids.includes(habit.id),
-        h(Phase2HabitArt,{habit,icon,className:"phase2-choice-habit-art"}),()=>pick(habit)))));
+        h(Phase2HabitArt,{habit,icon,className:"phase2-choice-habit-art"}),()=>pick(habit)))),
+    base==="创作"&&h("div",{className:"phase2-plan-activity"},
+      h("div",{className:"phase2-plan-activity-line"},
+        h("select",{"aria-label":"计划创作类型",value:activity?.id??"",onChange:e=>choose(activities.find(a=>a.id===e.target.value))},
+          h("option",{value:""},"创作 · 不分类"),
+          activity&&!activities.some(a=>a.id===activity.id)&&h("option",{value:activity.id},activity.name+"（原计划）"),
+          ...activities.map(a=>h("option",{key:a.id,value:a.id},a.name))),
+        h("button",{type:"button",className:"text-button",onClick:()=>{setCreating(!creating);setError("")}},creating?"取消":"＋ 新增类型")),
+      creating&&h("div",{className:"phase2-plan-activity-line"},
+        h("input",{"aria-label":"新创作类型",placeholder:"例如：整理素材",value:draft,maxLength:16,onChange:e=>setDraft(e.target.value)}),
+        h("button",{type:"button",className:"text-button",disabled:busy||!draft.trim(),onClick:()=>void add()},"添加")),
+      error&&h("p",{role:"alert",className:"phase2-plan-activity-error"},error)));
 }
 function Phase2HabitTabIcon(){
   const {config}=Phase2Habits.useHabits();

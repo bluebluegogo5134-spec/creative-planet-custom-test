@@ -38,6 +38,9 @@ test('existing app restore/save/backup APIs preserve real schema and historical 
   assert.match(store.getState().error,/已保存航行日志/);
   const plan=normalizePlan(store.getState().weekPlan,week);
   plan[0].habitIds=['habit:gym','habit:reading'];
+  plan[0].type='创作';
+  plan[0].countsAsPlannedNode=true;
+  plan[0].planActivity={id:'new-writing',name:'写作',icon:'star'};
   await store.getState().saveWeekPlan(plan);
   assert.equal(store.getState().error,null);
   await db.appState.put({key:'phase2.personalProfile',value:{nick:'星球旅人',quote:'慢慢来。'}});
@@ -49,6 +52,7 @@ test('existing app restore/save/backup APIs preserve real schema and historical 
   assert.ok(await db.projects.get('old-project'));
   await restoreBackup(backup);
   assert.deepEqual((await db.weekPlans.get(plan[0].id)).habitIds,['habit:gym','habit:reading']);
+  assert.deepEqual(normalizePlan(await db.weekPlans.toArray(),week)[0].planActivity,plan[0].planActivity);
   assert.equal((await db.weekReviews.get(prior)).done,'历史复盘');
   assert.equal((await db.appState.get('phase2.personalProfile')).value.nick,'星球旅人');
   const saveCount = async countsAsGoal => {
