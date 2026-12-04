@@ -61,7 +61,7 @@ s=one(s,'e===~home~&&'+J('Tt','{goTo:c}'),'e===~settings~&&'+J('Phase2Settings',
 
 s=one(s,J('~div~','{className:~preview-notice~,children:~自定义功能预览 · 独立测试数据，不影响正式版~}')+',','')
 
-s=one(s,'src:vt[e],alt:~~','src:e===~home~?phase2Art(~nav-home-scarf.webp~):e===~review~?phase2Art(~nav-log-watercolor.webp~):vt[e],alt:~~')
+s=one(s,'src:vt[e],alt:~~','src:e===~home~?phase2Art(~nav-home-observatory.webp~):e===~review~?phase2Art(~nav-log-watercolor.webp~):vt[e],alt:~~')
 s=one(s,'className:~nav-art-icon nav-${e}-icon~','className:~nav-art-icon nav-${e}-icon ${e===~home~||e===~review~?~phase2-nav-icon~:~~}~')
 s=one(s,'function H({className:e,image:t,label:n,value:r})','function H({className:e,image:t,label:n,value:r,imageUrl})')
 s=one(s,'src:mt(t),alt:~~,"aria-hidden":~true~','src:imageUrl??mt(t),alt:~~,"aria-hidden":~true~')
