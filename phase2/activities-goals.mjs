@@ -65,8 +65,18 @@ export function editCatalogRow(rows, draft) {
   const name = draft.name.trim();
   if (!name || name.length > 16 || RESERVED.has(name)) throw new Error('请填写 1 至 16 字的活动名称；「健身」和「不分类」为系统选项。');
   if (rows.some(row => !row.deleted && row.id !== draft.id && row.name.trim() === name)) throw new Error('已有同名创作类型。');
-  const row = { ...draft, name, active: true, deleted: false };
-  return rows.some(a => a.id === row.id) ? rows.map(a => a.id === row.id ? row : a) : [...rows,row];
+  const prior = rows.find(row => row.id === draft.id);
+  const countsAsGoal = draft.countsAsGoal !== false;
+  const countPolicyExplicit = !!draft.countPolicyExplicit || (!!prior && (prior.countsAsGoal !== false) !== countsAsGoal) || (!prior && !countsAsGoal);
+  const row = { ...draft, name, active: true, deleted: false, countsAsGoal, countPolicyExplicit };
+  return prior ? rows.map(a => a.id === row.id ? row : a) : [...rows,row];
+}
+
+// New-entry statistics read the current policy. Existing sessions retain their saved snapshot.
+export function setCatalogCountPolicy(rows, id, countsAsGoal) {
+  return rows.map(row => row.id === id && isCatalogEntry(row)
+    ? {...row, countsAsGoal: Boolean(countsAsGoal), countPolicyExplicit:true}
+    : row);
 }
 
 export function moveCatalogRow(rows, id, delta) {
@@ -146,7 +156,7 @@ export function createActivitiesGoals({ React, store, db, getWeekStart, addDays,
     const selection = draft && (ICONS.find(([key])=>key===draft.icon)?.[1] ?? '未选择');
     function start(row){
       setDeleting(null); setNotice(''); setError('');
-      setDraft(row ? {...row} : {id:'activity-'+crypto.randomUUID(),name:'',icon:'feather',countsAsGoal:true,active:true});
+      setDraft(row ? {...row, countsAsGoal:row.countsAsGoal !== false} : {id:'activity-'+crypto.randomUUID(),name:'',icon:'feather',countsAsGoal:true,active:true});
     }
     async function commit(next, text){
       setError(''); setNotice('');
@@ -160,13 +170,22 @@ export function createActivitiesGoals({ React, store, db, getWeekStart, addDays,
         if(await commit(editCatalogRow(store.getState().activities, draft), '创作类型已保存。')) setDraft(null);
       } catch(e){setError(e.message);}
     }
+    async function toggleSaved(row, checked){
+      const next = setCatalogCountPolicy(store.getState().activities, row.id, checked);
+      await commit(next, checked ? `以后新增的「${row.name}」记录计入创作时长。` : `以后新增的「${row.name}」记录不计入创作时长。`);
+    }
     const output = [
-      h('p',{className:'muted-copy'},'这里管理你的通用创作类型。原本只用于某个项目的分类，仍在项目里管理。'),
+      h('p',{className:'muted-copy'},'这里管理通用创作类型。计时设置只影响以后新增的记录，历史统计不会改变。原来只用于某个项目的分类，仍在项目里管理。'),
       actions(btn('新增活动',()=>start(),{className:'primary-button',disabled:busy})),
       !visible.length && h('p',{className:'muted-copy'},'还没有创作类型。可以随时新增。'),
       ...visible.map((row,index)=>h('section',{key:row.id,className:'phase2-type-entry'},
         h('div',{className:'phase2-type-title'},pict(row.icon),h('strong',null,row.name),
-          h('small',{className:'muted-copy'},row.countsAsGoal ? '计入创作时长' : '不计入创作时长')),
+          h('small',{className:'muted-copy'},row.countsAsGoal !== false ? '计入创作时长' : '不计入创作时长')),
+        draft?.id!==row.id && h('label',{className:'check-label'},h('input',{
+          type:'checkbox',checked:row.countsAsGoal !== false,disabled:busy,
+          'aria-label':'计入创作时长 · '+row.name,
+          onChange:e=>void toggleSaved(row,e.currentTarget.checked),
+        }),'计入创作时长'),
         actions(
           btn('编辑',()=>start(row),{disabled:busy,'aria-label':'编辑 '+row.name}),
           btn('上移',()=>void commit(moveCatalogRow(store.getState().activities,row.id,-1),'顺序已保存。'),{disabled:busy||index===0,'aria-label':'上移 '+row.name}),
@@ -185,7 +204,10 @@ export function createActivitiesGoals({ React, store, db, getWeekStart, addDays,
         h('summary',null,'更换图标 · '+selection, pict(draft.icon)),
         h('div',{className:'activity-icon-grid'},btn('不使用图标',()=>setDraft({...draft,icon:undefined}),{'aria-pressed':!draft.icon}),
           ...ICONS.map(([key,label])=>h('button',{type:'button',key,'aria-pressed':draft.icon===key,onClick:()=>setDraft({...draft,icon:key})},pict(key),label)))),
-      h('label',{className:'check-label'},h('input',{type:'checkbox',checked:draft.countsAsGoal,onChange:e=>setDraft({...draft,countsAsGoal:e.target.checked})}),'计入创作时长'),
+      h('label',{className:'check-label'},h('input',{type:'checkbox',checked:draft.countsAsGoal,onChange:e=>{
+        const checked=e.currentTarget.checked;
+        setDraft(prev=>prev&&({...prev,countsAsGoal:checked}));
+      }}),'计入创作时长'),
       actions(btn('取消',()=>{setDraft(null);setError('');}),btn('保存活动',()=>void save(),{className:'primary-button',disabled:busy})));
     return card('创作类型',...(draft?[output[0],editor,...output.slice(2)]:output),status(notice,error));
   }

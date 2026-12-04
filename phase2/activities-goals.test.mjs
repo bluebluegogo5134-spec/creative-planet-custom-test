@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {BASE_CORE_GOAL,resolveCoreTarget,summarizeCoreWeek,validateNewCoreTarget,isCatalogEntry,editCatalogRow,moveCatalogRow,removeCatalogRow} from './activities-goals.mjs';
+import {BASE_CORE_GOAL,resolveCoreTarget,summarizeCoreWeek,validateNewCoreTarget,isCatalogEntry,editCatalogRow,moveCatalogRow,removeCatalogRow,setCatalogCountPolicy,createActivitiesGoals} from './activities-goals.mjs';
 const addDays = (date,n) => new Date(Date.parse(date)+n*864e5).toISOString().slice(0,10);
 const isCreativeSession = s => (s.countsAsGoal ?? s.type!=='健身') && s.durationMinutes>0;
 const summarize = (sessions,week,goals) => summarizeCoreWeek(sessions,week,goals,{addDays,isCreativeSession});
@@ -58,4 +58,59 @@ test('delete preserves archived ID/icon/label; recreating same name gets new ID'
   assert.throws(()=>editCatalogRow(created,{id:'another',name:'不分类'}),/系统/);
   assert.equal(moveCatalogRow(created,'custom:writing',-1)[1],created[1]);
   assert.equal(moveCatalogRow(created,'custom:writing',-1)[2],created.at(-1));
+});
+
+test('saved activity can turn time counting off then on without changing its label or ID',()=>{
+  const id='builtin:写作';
+  const before=rows[1];
+  const off=setCatalogCountPolicy(rows,id,false);
+  assert.deepEqual(off[1],{...before,countsAsGoal:false,countPolicyExplicit:true});
+  assert.equal(rows[1].countsAsGoal,true);
+  assert.equal(off[0],gym);
+  const on=setCatalogCountPolicy(off,id,true);
+  assert.deepEqual(on[1],{...before,countPolicyExplicit:true});
+  const draftOff=editCatalogRow(on,{...on[1],countsAsGoal:false});
+  assert.equal(draftOff[1].countsAsGoal,false);
+  assert.equal(draftOff[1].countPolicyExplicit,true);
+  const legacyDraft=editCatalogRow(rows,{...before,countsAsGoal:false});
+  assert.equal(legacyDraft[1].countPolicyExplicit,true);
+  const removed=removeCatalogRow(off,id);
+  assert.deepEqual(setCatalogCountPolicy(removed,id,true),removed);
+});
+
+test('saved row checkbox dispatches both values to the activity store', async()=>{
+  const state={activities:rows,busy:false,error:null};
+  state.saveActivities=async next=>{state.activities=next;};
+  const store=Object.assign(selector=>selector(state),{getState:()=>state});
+  const slots=[];
+  let cursor=0;
+  const React={
+    createElement:(type,props,...children)=>({type,props:props??{},children}),
+    useState:(initial)=>{
+      const i=cursor++;
+      if (!(i in slots)) slots[i]=initial;
+      return [slots[i],value=>{slots[i]=typeof value==='function'?value(slots[i]):value;}];
+    },
+  };
+  const {ActivityCatalogSettings}=createActivitiesGoals({React,store});
+  const walk=function*(node){
+    if(!node||typeof node!=='object')return;
+    if(Array.isArray(node)){for(const child of node)yield*walk(child);return;}
+    yield node;
+    for(const child of node.children??[])yield*walk(child);
+  };
+  const ui=()=>{
+    cursor=0;
+    const nodes=[...walk(ActivityCatalogSettings())];
+    return nodes.find(el=>el.props['aria-label']==='计入创作时长 · 写作').props;
+  };
+  assert.equal(ui().checked,true);
+  ui().onChange({currentTarget:{checked:false}});
+  await Promise.resolve();
+  assert.equal(state.activities[1].countsAsGoal,false);
+  assert.equal(ui().checked,false);
+  ui().onChange({currentTarget:{checked:true}});
+  await Promise.resolve();
+  assert.equal(state.activities[1].countsAsGoal,true);
+  assert.equal(ui().checked,true);
 });

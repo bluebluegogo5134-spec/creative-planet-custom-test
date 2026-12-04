@@ -46,7 +46,7 @@ export function normalizeHabits(value) {
   }
   const seen = new Set()
   const checkins = (Array.isArray(value.checkins) ? value.checkins : []).flatMap(c => {
-    if (!c || typeof c.id !== 'string' || seen.has(c.id) || typeof c.habitId !== 'string' || c.habitId === GYM_HABIT_ID ||
+    if (!c || typeof c.id !== 'string' || seen.has(c.id) || typeof c.habitId !== 'string' ||
         typeof c.name !== 'string' || !Number.isFinite(c.at) || !datePattern.test(c.dateKey)) return []
     seen.add(c.id)
     return [{id:c.id, habitId:c.habitId, name:c.name.slice(0,24), icon:iconIsKnown(c.icon) ? c.icon : 'general', at:c.at, dateKey:c.dateKey}]
@@ -61,7 +61,19 @@ export function habitTargetsForWeek(config, weekStart) {
   return config.versions.filter(v => v.fromWeek <= weekStart).at(-1) ?? defaultVersion()
 }
 
-/** Existing target definitions don't change retroactively; newly created targets are available this week. */
+/** Live views use today's labels/icons, but the selected week's target numbers stay intact. */
+export function habitViewForWeek(config, weekStart, currentWeek) {
+  const version = habitTargetsForWeek(config, weekStart)
+  if (weekStart !== currentWeek) return version
+  const savedById = new Map(version.items.map(item=>[item.id,item]))
+  return {
+    fromWeek:weekStart,
+    enabled:config.enabled,
+    items:config.items.map(item=>({...item,count:savedById.get(item.id)?.count ?? item.count})),
+  }
+}
+
+/** Existing quantitative targets don't change retroactively; edits retain the same stable ID. */
 export function configureHabits(config, draft, {weekStart,nextWeek}) {
   if (!Array.isArray(draft.items)) throw new Error('习惯列表不完整。')
   if (draft.items.some(h => !h.name?.trim() || !validCount(h.count))) throw new Error('请填写习惯名称及每周次数（1–99）。')
@@ -70,26 +82,30 @@ export function configureHabits(config, draft, {weekStart,nextWeek}) {
   const enabled = draft.enabled !== false
   if (enabled === config.enabled && JSON.stringify(items) === JSON.stringify(config.items)) return config
   const versionNow = habitTargetsForWeek(config, weekStart)
-  const known = new Set(config.items.map(x=>x.id))
-  const added = items.filter(x=>!known.has(x.id))
-  const versions = config.versions.filter(v=>v.fromWeek < nextWeek)
-  if (added.length > 0) {
-    const i = versions.findIndex(v=>v.fromWeek===weekStart)
-    const row = {fromWeek:weekStart, enabled:versionNow.enabled, items:[...versionNow.items,...added]}
-    if (i >= 0) versions[i] = row
-    else versions.push(row)
-  }
-  versions.push({fromWeek:nextWeek, enabled, items})
+  const latestById = new Map(items.map(item=>[item.id,item]))
+  const savedIds = new Set(versionNow.items.map(item=>item.id))
+  const current = versionNow.items.map(item=>{
+    const edited = latestById.get(item.id)
+    return edited ? {...item,name:edited.name,icon:edited.icon} : item
+  })
+  // New habits are available now; cosmetic edits refresh the current week only.
+  // Past versions and per-record snapshots retain the meanings that existed when saved.
+  current.push(...items.filter(item=>!savedIds.has(item.id)))
+  const versions = config.versions.filter(v=>v.fromWeek < weekStart)
+  versions.push({fromWeek:weekStart, enabled:versionNow.enabled, items:current},
+    {fromWeek:nextWeek, enabled, items})
   return {...config, enabled, items, versions}
 }
 
 export function addHabitCheckIn(config, habitId, dayKey, now, id = idFor('checkin:')) {
   const habit = config.items.find(x=>x.id===habitId && x.active)
   if (!config.enabled || !habit) throw new Error('这个习惯已停用，请刷新后再试。')
-  if (habitId === GYM_HABIT_ID) throw new Error('健身请使用原有健身打卡。')
+  if (usesNativeGym(habit)) throw new Error('健身请使用原有健身打卡。')
   const checkin = {id,habitId,name:habit.name,icon:habit.icon,at:now,dateKey:dayKey}
   return {...config, checkins:[...config.checkins, checkin]}
 }
+
+export const usesNativeGym = item => item?.id === GYM_HABIT_ID && item.name === defaultGym.name
 
 /** Old plans already express fitness via the native day category. An explicit new choice wins. */
 export function habitIdsOfPlan(item) {
@@ -98,11 +114,33 @@ export function habitIdsOfPlan(item) {
 }
 
 export function countHabit(config, habitId, start, end, sessions = []) {
-  if (habitId === GYM_HABIT_ID) {
-    return sessions.reduce((n,row) => n + (row.dateKey >= start && row.dateKey <= end &&
-      (row.activityId === 'builtin:健身' || !row.activityId && row.type === '健身') ? 1 : 0), 0)
+  const custom = config.checkins.reduce((n,row) => n + (row.habitId === habitId && row.dateKey >= start && row.dateKey <= end ? 1 : 0), 0)
+  if (habitId !== GYM_HABIT_ID) return custom
+  return custom + sessions.reduce((n,row) => n + (row.dateKey >= start && row.dateKey <= end &&
+    (row.activityId === 'builtin:健身' || !row.activityId && row.type === '健身') ? 1 : 0), 0)
+}
+
+/** A single source for the orbit slot and its supplementary list prevents duplicate habit rows. */
+export function selectHabitReview(config,{start,end,currentWeek,currentWeekEnd=currentWeek,range,sessions=[]}) {
+  const version=habitViewForWeek(config,start,currentWeek)
+  let items
+  if (!range) {
+    items=version.enabled ? version.items.filter(x=>x.active) : []
+  } else {
+    const labels=new Map([...config.checkins].filter(x=>x.dateKey>=start&&x.dateKey<=end)
+      .sort((a,b)=>a.at-b.at).map(x=>[x.habitId,{id:x.habitId,name:x.name,icon:x.icon}]))
+    if (!labels.has(GYM_HABIT_ID) && countHabit(config,GYM_HABIT_ID,start,end,sessions)>0) {
+      labels.set(GYM_HABIT_ID,habitTargetsForWeek(config,end).items.find(x=>x.id===GYM_HABIT_ID)??defaultGym)
+    }
+    if (start<=currentWeekEnd&&end>=currentWeek) {
+      // For the active period honor current visibility and visuals, while keeping selected-date totals.
+      items=config.enabled ? config.items.filter(x=>x.active) : []
+    } else {
+      items=[...labels.values()]
+    }
   }
-  return config.checkins.reduce((n,row) => n + (row.habitId === habitId && row.dateKey >= start && row.dateKey <= end ? 1 : 0), 0)
+  const primary=items.find(x=>x.id===GYM_HABIT_ID)??items[0]
+  return {items,primary}
 }
 
 /** Dexie transaction prevents two tabs/check-in clicks from silently overwriting each other. */
@@ -222,7 +260,7 @@ export function createHabits({React,db,getWeekStart,toDateKey,addDays}) {
       if (busy) return
       setBusy(true)
       try {
-        if (habit.id===GYM_HABIT_ID) {
+        if (usesNativeGym(habit)) {
           if (onGymCheckIn) {await onGymCheckIn();setStatus('已记录「'+habit.name+'」1 次。')}
           else if(onOpenGym) onOpenGym()
         } else {
@@ -238,11 +276,11 @@ export function createHabits({React,db,getWeekStart,toDateKey,addDays}) {
       !items.length ? hint('没有可打卡的习惯。可在「我的目标」启用或添加。') :
       h('div',{className:'cp-habit-grid'},(expanded?items:items.slice(0,4)).map(item=>{
         const count=countHabit(config,item.id,today,today,sessions)
-        const label=item.id===GYM_HABIT_ID&&onOpenGym&&!onGymCheckIn?'去健身打卡':count?'再记一次':'打卡'
+        const label=usesNativeGym(item)&&onOpenGym&&!onGymCheckIn?'去健身打卡':count?'再记一次':'打卡'
         return h('article',{key:item.id,className:'cp-habit-card'},
           h('strong',null,picture(item.icon),item.name),
           h('small',null,(plannedIds.includes(item.id)?'今天有计划 · ':'')+(count?'今天已记 '+count+' 次':'今天未打卡')),
-          item.id!==GYM_HABIT_ID || activeGym ? button(label,{onClick:()=>record(item),'aria-label':label+'：'+item.name,disabled:busy,className:'cp-habit-button '+(count?'':'cp-habit-primary')}) : hint('用原有健身入口打卡。'))
+          !usesNativeGym(item) || activeGym ? button(label,{onClick:()=>record(item),'aria-label':label+'：'+item.name,disabled:busy,className:'cp-habit-button '+(count?'':'cp-habit-primary')}) : hint('用原有健身入口打卡。'))
       })),
       h('div',{className:'cp-habit-actions'},
         items.length>4 ? button(expanded?'收起其他习惯':'查看全部习惯（'+items.length+' 项）',{onClick:()=>setExpanded(x=>!x),'aria-expanded':expanded}) : null,
@@ -281,41 +319,48 @@ export function createHabits({React,db,getWeekStart,toDateKey,addDays}) {
   }
   function HomeHabitMetrics({weekStart,sessions,Metric,gymIcon}) {
     const {config} = useHabits()
-    const data = config ?? normalizeHabits()
-    const version = habitTargetsForWeek(data,weekStart)
+    if (!config) return null
+    const data = config
+    const version = habitViewForWeek(data,weekStart,getWeekStart(Date.now()))
     const end = addDays(weekStart,6)
     if (!version.enabled) return null
     return version.items.filter(item=>item.active).map(item=>{
       const count=countHabit(data,item.id,weekStart,end,sessions)
-      const nativeGym=item.id===GYM_HABIT_ID&&item.icon==='gym'
+      const nativeGym=item.id===GYM_HABIT_ID&&item.icon==='gym'&&gymIcon
       return h(Metric,{key:item.id,icon:nativeGym?gymIcon:picture(item.icon),
         label:item.name,value:count+'次',progress:count/item.count,tone:'green'})
     })
   }
-  function HabitProgress({weekStart,periodStart,periodEnd,sessions=[],includeGym=true}) {
+  function reviewSelection(config, {weekStart,periodStart,periodEnd,sessions=[]}) {
+    const currentWeek=getWeekStart(Date.now())
+    const start=periodStart??weekStart??currentWeek, end=periodEnd??addDays(start,6)
+    const range=!!(periodStart&&periodEnd&&periodEnd!==addDays(start,6))
+    return {start,end,range,...selectHabitReview(config,{start,end,range,currentWeek,currentWeekEnd:addDays(currentWeek,6),sessions})}
+  }
+  function HabitReviewOrbit({weekStart,periodStart,periodEnd,sessions=[],Metric,gymImage}) {
+    const {config}=useHabits()
+    if (!config || !Metric) return null
+    const {start,end,range,primary}=reviewSelection(config,{weekStart,periodStart,periodEnd,sessions})
+    if (!primary) return null
+    const total=countHabit(config,primary.id,start,end,sessions)
+    return h(Metric,{
+      className:'orbit-three',label:primary.name,
+      value:total+(range?' 次':' / '+primary.count+' 次'),
+      imageUrl:primary.id===GYM_HABIT_ID&&primary.icon==='gym'&&gymImage ? gymImage : habitAsset(primary.icon)
+    })
+  }
+  function HabitProgress({weekStart,periodStart,periodEnd,sessions=[],includeGym=true,excludePrimary=false}) {
     const {config} = useHabits()
     if (!config) return null
-    const start = periodStart ?? weekStart ?? getWeekStart(Date.now()), end = periodEnd ?? addDays(start,6)
-    const range = !!(periodStart && periodEnd && periodEnd!==addDays(start,6))
-    const version = habitTargetsForWeek(config,start)
-    let items
-    if (range) {
-      const labels = new Map(config.checkins.filter(x=>x.dateKey>=start&&x.dateKey<=end)
-        .map(x=>[x.habitId,{id:x.habitId,name:x.name,icon:x.icon}]))
-      if (countHabit(config,GYM_HABIT_ID,start,end,sessions)>0)
-        labels.set(GYM_HABIT_ID,config.items.find(x=>x.id===GYM_HABIT_ID)??defaultGym)
-      items = [...labels.values()]
-    } else {
-      items = version.enabled ? version.items.filter(x=>x.active) : []
-    }
-    if (!includeGym) items=items.filter(x=>x.id!==GYM_HABIT_ID)
-    if (!items.length) return null
+    const {start,end,range,primary,items}=reviewSelection(config,{weekStart,periodStart,periodEnd,sessions})
+    const shown=items.filter(item=>(includeGym||item.id!==GYM_HABIT_ID)&&(!excludePrimary||item.id!==primary?.id))
+    if (!shown.length) return null
     return h('section',{className:'cp-habit-section cp-habit-progress', 'aria-label':'习惯进度'},
       h('h2',null,range?'期间习惯记录':'本周习惯'),
-      h('ul',null,items.map(item=>{
+      h('ul',null,shown.map(item=>{
         const count=countHabit(config,item.id,start,end,sessions)
         return h('li',{key:item.id},h('span',null,picture(item.icon),item.name),h('strong',null,count+(range?' 次':' / '+item.count+' 次')))
       })))
   }
-  return {HabitSettings,HabitCheckIns,HabitPlanEditor,HabitPlanIcons,HabitProgress,HomeHabitMetrics,useHabits}
+  return {HabitSettings,HabitCheckIns,HabitPlanEditor,HabitPlanIcons,HabitProgress,HabitReviewOrbit,HomeHabitMetrics,useHabits}
 }

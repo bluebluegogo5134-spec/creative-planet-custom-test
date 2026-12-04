@@ -8,7 +8,7 @@ modules=root/'phase2'
 base='index-voyage-4b33e7b2b.js'
 logbase='voyage-logbook-c0e50ce10.js'
 files=['shell','profile','habits','activities-goals']
-revision=sha256(b''.join((modules/(f+s)).read_bytes() for f in files for s in ['.mjs','.css'])+(modules/'backup.mjs').read_bytes()).hexdigest()[:12]
+revision=sha256(b''.join((modules/(f+s)).read_bytes() for f in files for s in ['.mjs','.css'])+(modules/'backup.mjs').read_bytes()+b''.join(p.read_bytes() for p in sorted((modules/'assets').glob('*.svg')))).hexdigest()[:12]
 def one(s,a,b):
     a=a.replace('~',chr(96));b=b.replace('~',chr(96))
     if s.count(a)!=1: raise ValueError(f'Expected unique baseline anchor: {a[:180]!r}, found {s.count(a)}')
@@ -27,7 +27,7 @@ def J(n,p='{}'): return f'(0,R.jsx)({n},{p})'
 def hashed(text):return sha256(text.encode()).hexdigest()[:12]
 
 log=(assets/logbase).read_text()
-log=one(log,'SessionLine, DataSafetyCard }','SessionLine, DataSafetyCard, HabitProgress }')
+log=one(log,'SessionLine, DataSafetyCard }','SessionLine, DataSafetyCard, HabitProgress, HabitReviewOrbit }')
 log=one(log,'const weeklyTarget = goalsForWeek(goals, weekStart);','const weeklyTarget = review?.coreGoalSnapshot ?? goalsForWeek(goals, weekStart);\n        const hasCore = weeklyTarget.minutesEnabled || weeklyTarget.nodesEnabled || weeklyTarget.daysEnabled;')
 log=one(log,'summarizeWeek(sessions, weekStart, goals)','summarizeWeek(sessions, weekStart, review?.coreGoalSnapshot ? [...goals.filter(entry=>entry.effectiveWeek!==weekStart),{...review.coreGoalSnapshot,effectiveWeek:weekStart}] : goals)')
 log=one(log,"isWeekly ? (weeklySummary.passed ? '本周已达标' : '本周仍在生长')","isWeekly ? (!hasCore ? '本周未启用创作目标' : weeklySummary.passed ? '本周已达标' : '本周仍在生长')")
@@ -39,7 +39,9 @@ log=log[:a]+'''                                isWeekly && hasCore && createElem
                                     weeklyTarget.daysEnabled && createElement("span",null,"创作天数 "+weeklySummary.creativeDays+"/"+weeklyTarget.days))),
 '''+log[b:]
 log=one(log,'value: isWeekly ? ~${periodSummary.nodeCount} / ${weeklyTarget.nodes}~','value: isWeekly && weeklyTarget.nodesEnabled ? ~${periodSummary.nodeCount} / ${weeklyTarget.nodes}~')
-log=one(log,'value: ~${streak} 周~ })))),','value: ~${streak} 周~ })),\n                        createElement(HabitProgress,{weekStart,sessions,periodStart:period.start,periodEnd:period.end,includeGym:true}))),')
+log=one(log,'createElement(ReviewOrbitMetric, { className: "orbit-three", image: "gym.webp", label: "\\u5065\\u8EAB\\u8BB0\\u5F55", value: `${periodSummary.gymCount} 次` })','createElement(HabitReviewOrbit, { weekStart,sessions,periodStart:period.start,periodEnd:period.end,Metric:ReviewOrbitMetric,gymImage:reviewAsset("gym.webp") })')
+log=one(log,'aria-label": `${copy.name}四项统计`','aria-label": `${copy.name}航行统计`')
+log=one(log,'value: ~${streak} 周~ })))),','value: ~${streak} 周~ })),\n                        createElement(HabitProgress,{weekStart,sessions,periodStart:period.start,periodEnd:period.end,includeGym:true,excludePrimary:true}))),')
 logfile='voyage-logbook-phase2-'+hashed(log)+'.js'
 s=(assets/base).read_text()
 s=one(s,logbase,logfile)
@@ -59,6 +61,11 @@ s=one(s,'e===~home~&&'+J('Tt','{goTo:c}'),'e===~settings~&&'+J('Phase2Settings',
 
 s=one(s,J('~div~','{className:~preview-notice~,children:~自定义功能预览 · 独立测试数据，不影响正式版~}')+',','')
 
+s=one(s,'src:vt[e],alt:~~','src:e===~home~?phase2Art(~nav-home.svg~):e===~review~?phase2Art(~nav-log.svg~):vt[e],alt:~~')
+s=one(s,'className:~nav-art-icon nav-${e}-icon~','className:~nav-art-icon nav-${e}-icon ${e===~home~||e===~review~?~phase2-nav-icon~:~~}~')
+s=one(s,'function H({className:e,image:t,label:n,value:r})','function H({className:e,image:t,label:n,value:r,imageUrl})')
+s=one(s,'src:mt(t),alt:~~,"aria-hidden":~true~','src:imageUrl??mt(t),alt:~~,"aria-hidden":~true~')
+
 def home(s):
     s=one(s,'(0,R.jsxs)(~h1~,{className:~home-art-title~',J('Phase2Profile.ProfileHeroCopy','{fallback:(0,R.jsxs)(~h1~,{className:~home-art-title~').removesuffix(')'))
     s=one(s,'children:~太远~})]})]})]})}),(0,R.jsxs)(~section~','children:~太远~})]})]})})]})}),'+J('Phase2Profile.ProfileAfterHero')+',(0,R.jsxs)(~section~')
@@ -68,12 +75,14 @@ def home(s):
     s=one(s,'children:[(0,R.jsx)(Et,{icon:(0,R.jsx)(B,{type:~自由~})','children:[l.nodesEnabled&&(0,R.jsx)(Et,{icon:(0,R.jsx)(B,{type:~自由~})')
     s=one(s,'progress:u.nodeCount/l.nodes}),(0,R.jsx)(Et,{icon:','progress:u.nodeCount/l.nodes}),l.minutesEnabled&&(0,R.jsx)(Et,{icon:')
     s=one(s,'progress:u.creativeMinutes/l.minutes}),(0,R.jsx)(Et,{icon:(0,R.jsx)(B,{type:~健身~}),label:~健身~,value:~${u.gymCount}次~,progress:u.gymCount/2,tone:~green~})]}),u.nodeCount>l.nodes','progress:u.creativeMinutes/l.minutes}),'+J('Phase2Habits.HomeHabitMetrics','{weekStart:c,sessions:r,Metric:Et,gymIcon:'+J('B','{type:~健身~}')+'}')+',l.daysEnabled&&'+J('Et','{icon:'+J('~span~','{className:~phase2-metric-days-icon~,children:~✧~}')+',label:~创作天数~,value:~${u.creativeDays}/${l.days}~,progress:u.creativeDays/l.days}')+']}),l.nodesEnabled&&u.nodeCount>l.nodes')
-    s=one(s,'children:p.has(t)?~完成~:e.type})]','children:p.has(t)?~完成~:e.type}),'+J('Phase2Habits.HabitPlanIcons','{ids:phase2PlanIds(e)}')+']')
+    s=one(s,J('~span~','{children:xt(e.type,~week-feather-icon~)}')+','+J('~small~','{children:p.has(t)?~完成~:e.type}'),J('Phase2HomeDayPlan','{item:e,complete:p.has(t)}'))
+
     return one(s,'children:~还没有创作记录。~})]})]})]})','children:~还没有创作记录。~})]}),'+J('Phase2Profile.ProfileSignature')+']})]})')
 s=extend(s,'Tt','Et',home)
 
 def record(s):
     s=one(s,'N=le(pe,t)','N=phase2RecordActivities(pe,t)')
+    s=one(s,J('B','{type:~健身~,className:~connection-gym-icon~}'),J('Phase2HabitTabIcon'))
     s=one(s,'children:~健身打卡~','children:~习惯打卡~')
     s=one(s,'children:~连接身体~','children:~完成今天的小事~')
     s=one(s,'}):(0,R.jsxs)(~article~,{className:~card gym-checkin-card~','}):(0,R.jsxs)(R.Fragment,{children:['+J('Phase2Habits.HabitCheckIns','{sessions:i,plannedIds:phase2PlanIds(ct(L.getState().weekPlan,phase2WeekToday())[phase2DayToday()]),onGymCheckIn:async()=>{await me();const error=L.getState().error;if(error)throw Error(error)}}')+','+J('Phase2NativeGym','{children:(0,R.jsxs)(~article~,{className:~card gym-checkin-card~').removesuffix(')'))
@@ -98,7 +107,7 @@ def plan(s):
     s=one(s,','+J('ft','{week:e}'),'')
     return s
 s=extend(s,'dt','ft',plan)
-s=one(s,'DataSafetyCard:Ot','DataSafetyCard:Ot,HabitProgress:Phase2Habits.HabitProgress')
+s=one(s,'DataSafetyCard:Ot','DataSafetyCard:Ot,HabitProgress:Phase2Habits.HabitProgress,HabitReviewOrbit:Phase2Habits.HabitReviewOrbit')
 s=one(s,'项目、周计划、创作连接、健身记录和每周复盘，全部保存在当前设备中，不会自动上传。','项目、计划、创作记录、打卡、航行日志和个人设置全部保存在当前设备，不会自动上传。')
 
 imports='''
@@ -109,12 +118,18 @@ import {createActivitiesGoals,resolveCoreTarget as phase2CoreTarget,summarizeCor
 import {validBackup as phase2ValidBackup,historicalActivityRow as phase2History} from "../phase2/backup.mjs?v=REV";
 '''.replace('REV',revision)
 glue='''
+const phase2Art=file=>new URL("../phase2/assets/"+file+"?v=REV",import.meta.url).href;
 const phase2WeekToday=()=>C(Date.now());
 const phase2DayToday=()=>((new Date().getDay()+6)%7);
 function phase2RecordActivities(project,catalog) {
-  const own=(project?.activityTypes??[]).filter(row=>row.active&&!row.deleted);
+  const shared=ce(catalog).filter(row=>!row.deleted);
+  const sharedByName=new Map(shared.map(row=>[row.name,row]));
+  const own=(project?.activityTypes??[]).filter(row=>row.active&&!row.deleted).map(row=>{
+    const policy=sharedByName.get(row.name);
+    return policy?.countPolicyExplicit ? {...row,countsAsGoal:policy.countsAsGoal} : row;
+  });
   const ownNames=new Set(own.map(row=>row.name));
-  return [...own,...ce(catalog).filter(row=>!row.deleted&&!ownNames.has(row.name))];
+  return [...own,...shared.filter(row=>!ownNames.has(row.name))];
 }
 const Phase2Profile=createProfile({React:_,store:L,db:P});
 const Phase2Habits=createHabits({React:_,store:L,db:P,getWeekStart:C,toDateKey:b,addDays:x});
@@ -124,18 +139,36 @@ function Phase2HomeControls({goTo,showSeal,passed}){
   const h=_.createElement;
   return h("div",{className:"phase2-home-controls"},
     showSeal&&h("span",{className:"status-seal"+(passed?" passed":"")},passed?"达标":"进行中"),
-    h("button",{type:"button",className:"text-button phase2-home-settings",onClick:()=>goTo("settings")},"设置"));
+    h("button",{type:"button",className:"text-button phase2-home-settings",onClick:()=>goTo("settings")},
+      h("img",{className:"phase2-settings-icon",src:phase2Art("settings-planet.svg"),alt:""}),"我的星球"));
 }
 function Phase2PlanTarget({weekStart}){
   const goals=L(state=>state.goals),target=A(goals,weekStart);
   const labels=[target.nodesEnabled&&target.nodes+" 个节点",target.minutesEnabled&&target.minutes/60+" 小时",target.daysEnabled&&target.days+" 天"].filter(Boolean);
   return _.createElement("p",{className:"phase2-plan-target"},labels.length?"本周目标："+labels.join(" · "):"本周未启用核心创作目标。");
 }
+function Phase2HomeDayPlan({item,complete}){
+  const h=_.createElement, {config}=Phase2Habits.useHabits(), ids=phase2PlanIds(item);
+  const native=item.type==="健身"&&ids.includes("habit:gym");
+  const habit=native&&config?.enabled?config.items.find(row=>row.id==="habit:gym"&&row.active):null;
+  const icon=habit&&habit.icon!=="gym"
+    ?h("img",{className:"phase2-home-plan-icon",src:phase2Art("habits/habit-"+habit.icon+".webp"),alt:""})
+    :xt(item.type,"week-feather-icon");
+  const extra=native?ids.filter(id=>id!=="habit:gym"):ids;
+  return h(_.Fragment,null,h("span",null,icon),h("small",null,complete?"完成":habit?.name??item.type),h(Phase2Habits.HabitPlanIcons,{ids:extra}));
+}
+function Phase2HabitTabIcon(){
+  const {config}=Phase2Habits.useHabits();
+  const first=config?.enabled?config.items.find(row=>row.active):null;
+  if(first?.id==="habit:gym"&&first?.icon==="gym")
+    return _.createElement(B,{type:"健身",className:"connection-gym-icon"});
+  return _.createElement("img",{className:"connection-gym-icon",src:phase2Art(first?"habits/habit-"+first.icon+".webp":"settings-planet.svg"),alt:""});
+}
 function Phase2NativeGym({children}){
   const {config}=Phase2Habits.useHabits();
-  if(!config?.enabled||!config.items.some(row=>row.id==="habit:gym"&&row.active))return null;
+  if(!config?.enabled||!config.items.some(row=>row.id==="habit:gym"&&row.active&&row.name==="健身"))return null;
   return _.createElement("details",{className:"phase2-native-gym"},_.createElement("summary",null,"记录健身详情（选填）"),children)}
-'''
+'''.replace('REV',revision)
 mount='(0,v.createRoot)(document.getElementById(~root~)).render((0,R.jsx)(_.StrictMode,{children:(0,R.jsx)(wt,{})}));'
 testmode='--test-api' in sys.argv
 s=imports+one(s,mount,glue+('export {P as db,L as store,Ie as createBackup,Le as restoreBackup,fe as summarizeWeek,ct as normalizePlan};' if testmode else mount))

@@ -15,3 +15,32 @@
 .phase2-review-progress{margin:.7rem 0 0}
 
 .phase2-settings-notice{margin:.25rem 0 0;font-size:.75rem;color:#546877}
+
+/* Small ornaments are independent of the illustrated hero and metric rows. */
+.phase2-home-controls .phase2-home-settings {
+  display:inline-flex; align-items:center; justify-content:center; gap:3px;
+  min-height:29px; padding:2px 5px 2px 4px;
+  border:1px solid #dfd1b49c; border-radius:9px;
+  background:#fffcf1c2; color:#526d7b;
+}
+.phase2-settings-icon {
+  display:block; width:18px; height:18px; object-fit:contain; flex:none;
+}
+.phase2-nav-icon {
+  display:block; width:29px; height:29px; object-fit:contain; pointer-events:none;
+}
+@media (max-width:350px) {
+  .phase2-home-controls .phase2-home-settings {gap:2px;padding-inline:3px}
+  .phase2-settings-icon {width:16px;height:16px}
+}
+.nav-item.active .phase2-nav-icon {
+  filter:saturate(1.04) drop-shadow(0 3px 4px #5368992e);
+  transform:translateY(-1px) scale(1.08);
+}
+
+/* Keep the original title and metrics on one line at compact phone widths. */
+@media(max-width:350px){
+  .phase2-creative-goals .section-heading {column-gap:5px}
+  .phase2-creative-goals .section-heading h2 {font-size:16px}
+}
+.phase2-home-plan-icon{width:20px;height:20px;object-fit:contain;display:block}

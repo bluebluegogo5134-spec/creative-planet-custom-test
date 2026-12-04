@@ -11,7 +11,7 @@ const monday=new Date(date);monday.setDate(monday.getDate()-(monday.getDay()+6)%
 const shift=days=>{const x=new Date(monday);x.setDate(x.getDate()+days);return ymd(x)};
 const week=shift(0), prior=shift(-7), next=shift(7);
 const oldSession={id:'old-writing',projectId:'old-project',type:'写作',goal:'',done:'保留这条旧记录',nextAction:'',mood:'',startedAt:100,endedAt:200,durationMinutes:45,dateKey:prior,weekStart:prior,source:'manual',createdAt:1,updatedAt:1};
-const oldBackup={app:'creative-planet',schemaVersion:2,projects:[{id:'old-project',name:'旧项目',description:'',stage:'原来的阶段',stages:['原来的阶段'],activityTypes:[{id:'local-special',name:'项目专属',active:true,countsAsGoal:true,icon:'planet'}],nextAction:'接着写',status:'active',createdAt:1,updatedAt:1}],sessions:[oldSession],weekPlans:[],weekReviews:[{weekStart:prior,done:'历史复盘',nextWeekGoal:'下一站',createdAt:1,updatedAt:1}],appState:[{key:'goals',value:[{effectiveWeek:prior,minutes:30,nodes:1}]}]};
+const oldBackup={app:'creative-planet',schemaVersion:2,projects:[{id:'old-project',name:'旧项目',description:'',stage:'原来的阶段',stages:['原来的阶段'],activityTypes:[{id:'local-special',name:'项目专属',active:true,countsAsGoal:true,icon:'planet'},{id:'local-writing',name:'写作',active:true,countsAsGoal:true,icon:'feather'}],nextAction:'接着写',status:'active',createdAt:1,updatedAt:1}],sessions:[oldSession],weekPlans:[],weekReviews:[{weekStart:prior,done:'历史复盘',nextWeekGoal:'下一站',createdAt:1,updatedAt:1}],appState:[{key:'goals',value:[{effectiveWeek:prior,minutes:30,nodes:1}]}]};
 test('existing app restore/save/backup APIs preserve real schema and historical identity',async()=>{
   assert.equal(db.name,'creativePlanetCustomizationPreview');
   await restoreBackup(oldBackup);
@@ -51,5 +51,21 @@ test('existing app restore/save/backup APIs preserve real schema and historical 
   assert.deepEqual((await db.weekPlans.get(plan[0].id)).habitIds,['habit:gym','habit:reading']);
   assert.equal((await db.weekReviews.get(prior)).done,'历史复盘');
   assert.equal((await db.appState.get('phase2.personalProfile')).value.nick,'星球旅人');
+  const saveCount = async countsAsGoal => {
+    const state=store.getState();
+    await state.saveActivities(state.activities.map(row=>row.id==='new-writing'?
+      {...row,countsAsGoal,countPolicyExplicit:true}:row));
+    assert.equal(store.getState().error,null);
+    await store.getState().addManualSession({projectId:'old-project',type:'写作',dateKey:week,minutes:30,done:countsAsGoal?'重新计入':'不计时的新记录'});
+    assert.equal(store.getState().error,null);
+  };
+  await saveCount(false);
+  await saveCount(true);
+  const savedSessions=await db.sessions.toArray();
+  assert.equal(savedSessions.find(row=>row.done==='不计时的新记录').countsAsGoal,false);
+  assert.equal(savedSessions.find(row=>row.done==='不计时的新记录').activityId,'local-writing');
+  assert.equal(savedSessions.find(row=>row.done==='重新计入').countsAsGoal,true);
+  assert.equal(savedSessions.find(row=>row.id===oldSession.id).countsAsGoal,true);
+  assert.equal(summarizeWeek(savedSessions,week,store.getState().goals).creativeMinutes,30);
   db.close();
 });
