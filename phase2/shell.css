@@ -55,13 +55,11 @@
 .day-chip .phase2-day-habit-art,.day-chip .phase2-day-art.with-habits img{width:19px;height:22px;object-fit:contain}
 .calendar-day .phase2-day-habit-art,.calendar-day .phase2-day-art.with-habits img{width:23px;height:26px;object-fit:contain}
 .phase2-day-art .phase2-day-more{position:absolute;right:0;bottom:-3px;background:#f9f4e8;color:#526877;font:700 8px/1 sans-serif;border-radius:4px;padding:1px}
-.phase2-week-target{margin:0;padding:.55rem .8rem;font-weight:600;font-size:.94rem;letter-spacing:.04em;color:#516b77}
-.phase2-plan-activity{display:grid;gap:4px;margin-top:.55rem}
-.phase2-plan-activity-line{display:flex;align-items:center;gap:5px}
-.phase2-plan-activity-line :is(select,input){flex:1;min-width:0;width:auto}
-.phase2-plan-activity-line button{flex:none;white-space:nowrap}
-.phase2-plan-activity-error{margin:0;color:#854c47;font-size:.82rem}
 .phase2-free-plan-art,.phase2-plan-type-art{object-fit:contain;display:block}
-.phase2-main-plan-choices :is(.phase2-free-plan-art,.phase2-plan-type-art){width:34px;height:34px}
-.calendar-day :is(.phase2-free-plan-art,.phase2-plan-type-art){width:23px;height:26px}
-.day-chip :is(.phase2-free-plan-art,.phase2-plan-type-art){width:20px;height:22px}
+.phase2-main-plan-choices .phase2-plan-type-art{width:34px;height:34px}
+.phase2-main-plan-choices .phase2-free-plan-art{width:50px;height:44px}
+.calendar-day .phase2-plan-type-art{width:23px;height:26px}
+.calendar-day .phase2-free-plan-art{width:33px;height:32px;max-width:100%}
+.day-chip .phase2-plan-type-art{width:20px;height:22px}
+.day-chip .phase2-free-plan-art{width:30px;height:29px;max-width:100%}
+.weekly-goal-card > .phase2-plan-custom-target{margin:.45rem 0 0;color:#546877}
