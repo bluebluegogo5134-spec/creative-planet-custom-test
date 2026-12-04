@@ -130,7 +130,7 @@ import {createSettingsShell} from "../phase2/shell.mjs?v=REV";
 import {createProfile} from "../phase2/profile.mjs?v=REV";
 import {createHabits} from "../phase2/habits.mjs?v=REV";
 import {activePlanHabits,resolveDayHabits,planVisual,toggleDayHabit} from "../phase2/habit-plan.mjs?v=REV";
-import {createActivitiesGoals,resolveCoreTarget as phase2CoreTarget,summarizeCoreWeek as phase2Summary} from "../phase2/activities-goals.mjs?v=REV";
+import {createActivitiesGoals,weeklyPlanCopy,resolveCoreTarget as phase2CoreTarget,summarizeCoreWeek as phase2Summary} from "../phase2/activities-goals.mjs?v=REV";
 import {planActivitySnapshot,viewPlanActivity} from "../phase2/plan-activity.mjs?v=REV";
 import {validBackup as phase2ValidBackup,historicalActivityRow as phase2History} from "../phase2/backup.mjs?v=REV";
 '''.replace('REV',revision)
@@ -161,13 +161,11 @@ function Phase2HomeControls({goTo,showSeal,passed}){
 }
 function Phase2PlanIntro({weekStart}){
   const h=_.createElement, target=A(L(state=>state.goals),weekStart);
-  const changed=!target.nodesEnabled||!target.minutesEnabled||target.daysEnabled||target.nodes!==4||target.minutes!==840;
-  const active=[target.nodesEnabled&&target.nodes+" 个节点",target.minutesEnabled&&target.minutes/60+" 小时",target.daysEnabled&&target.days+" 天"].filter(Boolean);
+  const copy=weeklyPlanCopy(target);
   return h("article",{className:"card weekly-goal-card"},
     h("p",{className:"eyebrow"},"本周创作边界"),
-    h("h2",null,"工作日 2 次连接 · 周末留出一天半"),
-    h("p",null,"工作日每次专注 1 小时，周末合计保留 12 小时；临时计划外创作也会如实计入实际节点。"),
-    changed&&h("p",{className:"phase2-plan-custom-target"},"我的本周目标："+(active.join(" · ")||"未启用")));
+    h("h2",null,copy.title),
+    h("p",null,copy.description));
 }
 const phase2SelectedIds=(day,config)=>resolveDayHabits(day,config).map(habit=>habit.id);
 function Phase2HabitArt({habit,className,icon}){

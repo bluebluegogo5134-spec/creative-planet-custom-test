@@ -45,8 +45,21 @@
 }
 
 /* A planned habit uses the existing large choice and calendar art slots. */
-.phase2-main-plan-choices button{min-width:0;overflow-wrap:anywhere}
-.phase2-main-plan-choices .phase2-choice-habit-art{width:34px;height:34px;object-fit:contain;display:block}
+.plan-choice-grid.phase2-main-plan-choices button{
+  min-width:0;overflow-wrap:anywhere;grid-template-columns:52px minmax(0,1fr);
+  min-height:72px;padding-block:6px;gap:4px;
+}
+.plan-choice-grid.phase2-main-plan-choices button > span{width:52px;height:54px}
+.phase2-main-plan-choices :is(.choice-feather-icon,.choice-feather-icon.category-学习,.phase2-choice-habit-art,.phase2-plan-type-art,.phase2-free-plan-art){
+  width:52px;height:52px;max-width:100%;object-fit:contain;display:block;
+}
+.weekly-planner .calendar-day .phase2-day-art{height:36px;padding:0;box-sizing:border-box}
+.weekly-planner .calendar-day .phase2-day-art:not(.with-habits) > :is(img,svg){
+  width:34px;height:36px;max-width:100%;object-fit:contain;
+}
+.weekly-planner .calendar-day .phase2-day-art.with-habits > :is(img,svg){
+  width:28px;height:32px;max-width:100%;object-fit:contain;flex:0 1 28px;
+}
 :is(.day-chip,.calendar-day) .phase2-day-art{
   position:relative;display:flex;align-items:center;justify-content:center;
   width:100%;min-width:0;gap:1px;
@@ -56,10 +69,7 @@
 .calendar-day .phase2-day-habit-art,.calendar-day .phase2-day-art.with-habits img{width:23px;height:26px;object-fit:contain}
 .phase2-day-art .phase2-day-more{position:absolute;right:0;bottom:-3px;background:#f9f4e8;color:#526877;font:700 8px/1 sans-serif;border-radius:4px;padding:1px}
 .phase2-free-plan-art,.phase2-plan-type-art{object-fit:contain;display:block}
-.phase2-main-plan-choices .phase2-plan-type-art{width:34px;height:34px}
-.phase2-main-plan-choices .phase2-free-plan-art{width:50px;height:44px}
 .calendar-day .phase2-plan-type-art{width:23px;height:26px}
 .calendar-day .phase2-free-plan-art{width:33px;height:32px;max-width:100%}
 .day-chip .phase2-plan-type-art{width:20px;height:22px}
 .day-chip .phase2-free-plan-art{width:30px;height:29px;max-width:100%}
-.weekly-goal-card > .phase2-plan-custom-target{margin:.45rem 0 0;color:#546877}

@@ -17,6 +17,21 @@ export function resolveCoreTarget(goals, week) {
   };
 }
 
+// Settings describe the whole week, not separate weekday/weekend quotas.
+export function weeklyPlanCopy(target) {
+  const lines = [
+    target.nodesEnabled && `每周 ${target.nodes} 次连接`,
+    target.minutesEnabled && `留出 ${target.minutes / 60} 小时`,
+    target.daysEnabled && `创作 ${target.days} 天`,
+  ].filter(Boolean);
+  const scheduling = '工作日和周末怎么分，由你安排。';
+  const unscheduled = '临时计划外创作也会如实计入实际节点。';
+  return {
+    title: lines.join(' · ') || '按自己的节奏安排',
+    description: `${scheduling}${target.nodesEnabled ? unscheduled : '计划外的创作也可以照常记录。'}`,
+  };
+}
+
 export function summarizeCoreWeek(sessions, week, goals, { isCreativeSession, addDays }) {
   const target = resolveCoreTarget(goals, week);
   const weekEnd = addDays(week, 7);

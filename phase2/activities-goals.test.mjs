@@ -114,3 +114,15 @@ test('saved row checkbox dispatches both values to the activity store', async()=
   assert.equal(state.activities[1].countsAsGoal,true);
   assert.equal(ui().checked,true);
 });
+
+test('plan prose follows the viewed week, displays enabled targets only, and has no fictional weekday split', async () => {
+  const {weeklyPlanCopy, resolveCoreTarget}=await import('./activities-goals.mjs');
+  const goals=[{effectiveWeek:'2026-12-07',nodes:5,minutes:630,days:4,nodesEnabled:true,minutesEnabled:true,daysEnabled:true}];
+  assert.equal(weeklyPlanCopy(resolveCoreTarget(goals,'2026-11-30')).title,'每周 4 次连接 · 留出 14 小时');
+  const current=resolveCoreTarget(goals,'2026-12-07');
+  assert.equal(weeklyPlanCopy(current).title,'每周 5 次连接 · 留出 10.5 小时 · 创作 4 天');
+  assert.match(weeklyPlanCopy(current).description,/计划外创作也会如实计入实际节点/);
+  assert.equal(weeklyPlanCopy({...current,nodesEnabled:false,minutesEnabled:false}).title,'创作 4 天');
+  assert.doesNotMatch(weeklyPlanCopy({...current,nodesEnabled:false}).description,/计入实际节点/);
+  assert.equal(weeklyPlanCopy({...current,nodesEnabled:false,minutesEnabled:false,daysEnabled:false}).title,'按自己的节奏安排');
+});
