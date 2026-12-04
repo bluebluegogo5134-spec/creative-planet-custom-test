@@ -1,0 +1,92 @@
+@font-face {
+  font-family: Planet Profile Light;
+  src: url("./assets/wenkai-light.woff2") format("woff2");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+.p2-profile-ink {
+  color:#805f49;
+  font:300 clamp(1.02rem,4.65vw,1.23rem)/1.55 "Planet Profile Light",KaiTi,STKaiti,"Kaiti SC",serif;
+  font-synthesis:none;
+  text-shadow:none;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+.home-hero .hero-copy > .p2-profile-hero-ink {
+  inline-size:100%;
+  margin: .7rem 0 0;
+}
+.p2-profile-under {
+  display:grid;
+  gap:7px;
+  width:100%;
+  max-width:650px;
+  margin-inline:auto;
+  padding:2px 16px 0;
+}
+.p2-profile-greeting {
+  display:flex;
+  align-items:start;
+  gap:6px;
+  margin:0;
+  padding:7px 10px 7px 2px;
+  color:#304d5a;
+  font-size:.88rem;
+  overflow-wrap:anywhere;
+}
+.p2-profile-greeting > span:last-child {min-width:0}
+.p2-profile-star {color:#946e43}
+.p2-profile-long {
+  margin:0;
+  padding:8px 11px;
+  border-inline-start:2px solid #a98c67;
+  border-radius:4px;
+  background:#f9efd6;
+}
+.p2-profile-settings {display:grid;gap:1rem;color:#304d5a}
+.p2-profile-fields {display:grid;gap:.5rem;align-content:start;margin:0;min-width:0}
+.p2-profile-fields label {font-weight:600;margin-top:.3rem}
+.p2-profile-fields input,.p2-profile-fields textarea {
+  box-sizing:border-box;
+  color:inherit;
+  display:block;
+  width:100%;
+  min-width:0;
+  font:inherit;
+  background:#fffdf5;
+  border:1px solid #d9cbb5;
+  border-radius:.45rem;
+  padding:.55rem .7rem;
+}
+.p2-profile-fields textarea {resize:vertical;min-height:5.5rem}
+.p2-profile-fields input:focus-visible,.p2-profile-fields textarea:focus-visible,.p2-profile-button:focus-visible {
+  outline:2px solid #476675;
+  outline-offset:2px;
+}
+.p2-profile-actions {display:flex;flex-wrap:wrap;align-items:center;gap:.45rem}
+.p2-profile-button {
+  min-height:44px;padding:.4rem .75rem;border:1px solid #c9ba9e;border-radius:.55rem;background:#fffaf0;color:#304d5a;font:inherit;
+}
+.p2-profile-button.p2-profile-primary {color:white;background:#426574;border-color:#426574}
+.p2-profile-button:disabled {opacity:.55;cursor:default}
+.p2-profile-hint {margin:0;color:#54666e;font-size:.87rem}
+.p2-profile-status {min-height:1.5em}
+.p2-profile-sample {padding:.4rem .65rem;background:#faf3e2;border-radius:.4rem}
+.p2-profile-sample span {font-size:.82rem;color:#54666e}
+.p2-profile-sample p {margin:0}
+.p2-profile-inline-preview {min-width:0}
+.p2-profile-inline-preview > p {margin-bottom:.5rem}
+.p2-profile-preview > .p2-profile-actions {margin-bottom:.55rem}
+.p2-profile-preview-hero {max-width:510px;margin-inline:auto;border-radius:.75rem}
+.p2-profile-signature {
+  display:grid;justify-items:center;gap:.35rem;
+  padding:1.25rem .75rem 1.65rem;text-align:center;
+  min-width:0;
+}
+.p2-profile-signature-mark {display:flex;align-items:center;gap:.5rem;color:#9b785a;font:12px/1 system-ui}
+.p2-profile-signature-mark::before,.p2-profile-signature-mark::after {content:"";width:1.4rem;height:1px;background:#d7c7ae}
+.p2-profile-signature img {width:min(100%,16rem);height:auto;display:block;opacity:.91;mix-blend-mode:multiply}
+@media (min-width:720px) {
+  .p2-profile-settings {grid-template-columns: minmax(0,1fr) minmax(0,1fr);gap:1.25rem}
+}

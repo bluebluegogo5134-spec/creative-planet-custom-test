@@ -1,0 +1,94 @@
+/* Scoped components; leave the native logbook layout and base page controls alone. */
+.cp-habit-section {
+  min-width:0;
+  margin:0;
+  padding:15px;
+  border:1px solid #dfd2ba;
+  border-radius:13px;
+  background:#fffaf0;
+  color:#304d5a;
+}
+.cp-habit-section h2,.cp-habit-plan h3 { margin:0 0 .45rem; }
+.cp-habit-section h2 { font-size:1.08rem; }
+.cp-habit-hint {
+  font-size:.83rem;
+  color:#52646a;
+  line-height:1.55;
+  margin:.35rem 0 .65rem;
+}
+.cp-habit-hint:empty { display:none; }
+.cp-habit-toggle { display:flex; align-items:center; min-height:44px; gap:.55rem; }
+.cp-habit-toggle input { width:1rem; min-height:0; height:1rem; }
+.cp-habit-settings-row {
+  display:grid; gap:.35rem; min-width:0; margin:.72rem 0;
+  border:1px solid #e6dac5; background:#fffcf4; padding:.65rem;
+  border-radius:9px;
+}
+.cp-habit-fields {
+  display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:.45rem;
+}
+.cp-habit-fields label { display:grid; gap:.2rem; font-size:.87rem; min-width:0; }
+.cp-habit-fields input {
+  min-width:0; width:100%; min-height:44px; padding:.4rem .5rem; font:inherit;
+  border:1px solid #d9cbb3; color:#284852; border-radius:6px; background:#fffef9;
+}
+.cp-habit-button {
+  appearance:none; display:inline-flex; align-items:center; justify-content:center;
+  min-width:0; min-height:44px; padding:.38rem .65rem; cursor:pointer;
+  border:1px solid #cdbfa9; border-radius:8px; background:#fffaf0; color:#304d5a;
+  font:inherit; font-size:.85rem; text-align:center; overflow-wrap:anywhere;
+}
+.cp-habit-button:focus-visible,.cp-habit-icons summary:focus-visible,.cp-habit-icons button:focus-visible {
+  outline:2px solid #496c82; outline-offset:2px;
+}
+.cp-habit-button:disabled { opacity:.6; cursor:default; }
+.cp-habit-primary { background:#395965; border-color:#395965; color:#fffdf6; }
+.cp-habit-actions { display:flex; flex-wrap:wrap; gap:.4rem; margin:.45rem 0; }
+.cp-habit-actions:empty { display:none; }
+.cp-habit-settings-row>.cp-habit-button { justify-self:start; }
+.cp-habit-picture {
+  display:inline-block; flex:none; vertical-align:middle;
+  width:32px; height:32px; object-fit:contain;
+}
+.cp-habit-icons summary {
+  display:flex; align-items:center; gap:.45rem;
+  cursor:pointer; min-height:44px; color:#355d6b; font-size:.88rem;
+}
+.cp-habit-icons summary::after { content:"▾"; margin-inline-start:auto; color:#7c6c55; }
+.cp-habit-icons[open] summary::after { content:"▴"; }
+.cp-habit-icon-group>p { margin:.55rem 0 .2rem; font-size:.85rem; color:#66533f; }
+.cp-habit-icon-group>div { display:grid; gap:.3rem; grid-template-columns:repeat(auto-fit,minmax(65px,1fr)); }
+.cp-habit-icon-group button {
+  display:grid; min-width:0; min-height:58px; gap:.1rem; justify-items:center; align-content:start;
+  padding:.3rem .1rem; border:1px solid #e7d9c3; background:#fffaf1; border-radius:6px;
+  font:inherit; font-size:.74rem; color:#304d5a; overflow-wrap:anywhere;
+}
+.cp-habit-icon-group button[aria-pressed=true],.cp-habit-plan-choice[aria-pressed=true] {
+  border-color:#52727d; background:#e4ecea; color:#284852;
+}
+.cp-habit-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; }
+.cp-habit-card {
+  min-width:0; display:grid; gap:.35rem; padding:.55rem;
+  border:1px solid #e0d1b8; border-radius:9px; background:#fffcf3; overflow-wrap:anywhere;
+}
+.cp-habit-card>strong {
+  display:flex; gap:.25rem; align-items:center; font-size:.9rem; overflow-wrap:anywhere;
+}
+.cp-habit-card>small { line-height:1.4; font-size:.76rem; color:#50636a; }
+.cp-habit-recent summary { min-height:44px; display:flex; align-items:center; cursor:pointer; }
+.cp-habit-recent summary::after { content:"▾"; margin-inline-start:.4rem; }
+.cp-habit-recent[open] summary::after { content:"▴"; }
+.cp-habit-recent ul,.cp-habit-progress ul { list-style:none; margin:0; padding:0; }
+.cp-habit-recent li,.cp-habit-progress li {
+  display:flex; align-items:center; gap:.35rem; padding:.16rem 0; font-size:.86rem;
+}
+.cp-habit-progress li { justify-content:space-between; }
+.cp-habit-progress li span { display:flex; align-items:center; gap:.25rem; overflow-wrap:anywhere; }
+.cp-habit-progress li strong { flex:none; }
+.cp-habit-plan { min-width:0; border-top:1px dashed #dfd2ba; margin-top:.7rem; padding-top:.7rem; }
+.cp-habit-plan h3 { font-size:1rem; }
+.cp-habit-plan small { font-size:.75rem; color:#55676d; margin-inline-start:.25rem; }
+.cp-habit-plan-choice { justify-content:flex-start; gap:.35rem; text-align:start; }
+.cp-habit-day-icons { display:flex; min-width:0; align-items:center; justify-content:center; gap:0; }
+.cp-habit-day-icons .cp-habit-picture { width:12px; height:14px; }
+.cp-habit-day-icons small { font-size:.63rem; line-height:1; }

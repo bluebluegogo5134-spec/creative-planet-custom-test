@@ -1,0 +1,13 @@
+.phase2-core-catalog {display:grid;gap:.8rem;min-width:0}
+.phase2-core-catalog h2,.phase2-core-catalog h3,.phase2-core-catalog p{margin:0}
+.phase2-core-catalog input:not([type="checkbox"]),.phase2-core-catalog select{width:100%;max-width:100%;margin-block:.26rem}
+.phase2-goal-item,.phase2-type-entry{min-inline-size:0;display:grid;gap:.45rem;padding:.62rem .7rem;border:1px solid #ded3bd;border-radius:.65rem}
+.phase2-goal-item legend{color:#385660;font-weight:700;padding-inline:.25rem}
+.phase2-type-title{display:flex;align-items:center;min-width:0;gap:.45rem;overflow-wrap:anywhere}
+.phase2-type-title small{margin-inline-start:auto;text-align:end}
+.phase2-type-title .activity-icon,.phase2-type-entry summary .activity-icon{width:2rem;height:2rem}
+.phase2-type-entry .phase2-edit-actions{margin:0}
+.phase2-edit-actions{display:flex;gap:.35rem;flex-wrap:wrap}
+.phase2-edit-actions button{min-height:2.75rem}
+.phase2-delete-notice{display:grid;gap:.45rem;border-top:1px solid #ded3bd;padding-top:.5rem}
+.phase2-type-editor:focus-within{border-color:#a6987d}
