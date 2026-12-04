@@ -279,6 +279,19 @@ export function createHabits({React,db,getWeekStart,toDateKey,addDays}) {
       items.slice(0,2).map(x=>h('span',{key:x.id,title:x.name},picture(x.icon))),
       items.length>2?h('small',null,'+'+(items.length-2)):null)
   }
+  function HomeHabitMetrics({weekStart,sessions,Metric,gymIcon}) {
+    const {config} = useHabits()
+    const data = config ?? normalizeHabits()
+    const version = habitTargetsForWeek(data,weekStart)
+    const end = addDays(weekStart,6)
+    if (!version.enabled) return null
+    return version.items.filter(item=>item.active).map(item=>{
+      const count=countHabit(data,item.id,weekStart,end,sessions)
+      const nativeGym=item.id===GYM_HABIT_ID&&item.icon==='gym'
+      return h(Metric,{key:item.id,icon:nativeGym?gymIcon:picture(item.icon),
+        label:item.name,value:count+'次',progress:count/item.count,tone:'green'})
+    })
+  }
   function HabitProgress({weekStart,periodStart,periodEnd,sessions=[],includeGym=true}) {
     const {config} = useHabits()
     if (!config) return null
@@ -304,5 +317,5 @@ export function createHabits({React,db,getWeekStart,toDateKey,addDays}) {
         return h('li',{key:item.id},h('span',null,picture(item.icon),item.name),h('strong',null,count+(range?' 次':' / '+item.count+' 次')))
       })))
   }
-  return {HabitSettings,HabitCheckIns,HabitPlanEditor,HabitPlanIcons,HabitProgress,useHabits}
+  return {HabitSettings,HabitCheckIns,HabitPlanEditor,HabitPlanIcons,HabitProgress,HomeHabitMetrics,useHabits}
 }

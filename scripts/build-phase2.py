@@ -57,16 +57,17 @@ s=one(s,'if(!Number.isInteger(e.nodes)||e.nodes<1','if(await P.weekReviews.get(e
 s=one(s,'nextWeekGoal:t.trim(),createdAt:i?.createdAt??n,updatedAt:n','nextWeekGoal:t.trim(),createdAt:i?.createdAt??n,updatedAt:n,coreGoalSnapshot:i?.coreGoalSnapshot??A(L.getState().goals,r)')
 s=one(s,'e===~home~&&'+J('Tt','{goTo:c}'),'e===~settings~&&'+J('Phase2Settings','{back:()=>c(~home~)}')+',e===~home~&&'+J('Tt','{goTo:c}'))
 
+s=one(s,J('~div~','{className:~preview-notice~,children:~自定义功能预览 · 独立测试数据，不影响正式版~}')+',','')
+
 def home(s):
     s=one(s,'(0,R.jsxs)(~h1~,{className:~home-art-title~',J('Phase2Profile.ProfileHeroCopy','{fallback:(0,R.jsxs)(~h1~,{className:~home-art-title~').removesuffix(')'))
     s=one(s,'children:~太远~})]})]})]})}),(0,R.jsxs)(~section~','children:~太远~})]})]})})]})}),'+J('Phase2Profile.ProfileAfterHero')+',(0,R.jsxs)(~section~')
-    s=one(s,J('qt')+',',J('qt')+','+J('~div~','{className:~phase2-home-settings~,children:'+J('~button~','{type:~button~,className:~text-button~,onClick:()=>e(~settings~),children:~设置~}')+'}')+',')
     s=one(s,'className:~card progress-card~','className:~card progress-card phase2-creative-goals~')
-    s=one(s,'children:u.passed?~这一周，星球已经亮起来了~:~守住 ${l.nodes} 次创作连接~','children:u.passed?~这一周，星球已经亮起来了~:l.nodesEnabled?~守住 ${l.nodes} 次创作连接~:~给热爱的事留时间~')
-    s=one(s,'(0,R.jsx)(~span~,{className:~status-seal','(l.nodesEnabled||l.minutesEnabled||l.daysEnabled)&&(0,R.jsx)(~span~,{className:~status-seal')
+    s=one(s,'children:u.passed?~这一周，星球已经亮起来了~:~守住 ${l.nodes} 次创作连接~','children:u.passed?~这一周，星球已经亮起来了~:l.nodesEnabled?(l.nodes===4?~守住四次创作连接~:~守住 ${l.nodes} 次创作连接~):~给热爱的事留时间~')
+    s=one(s,'(0,R.jsx)(~span~,{className:~status-seal ${u.passed?~passed~:~~}~,children:u.passed?~达标~:~进行中~})',J('Phase2HomeControls','{goTo:e,showSeal:l.nodesEnabled||l.minutesEnabled||l.daysEnabled,passed:u.passed}'))
     s=one(s,'children:[(0,R.jsx)(Et,{icon:(0,R.jsx)(B,{type:~自由~})','children:[l.nodesEnabled&&(0,R.jsx)(Et,{icon:(0,R.jsx)(B,{type:~自由~})')
     s=one(s,'progress:u.nodeCount/l.nodes}),(0,R.jsx)(Et,{icon:','progress:u.nodeCount/l.nodes}),l.minutesEnabled&&(0,R.jsx)(Et,{icon:')
-    s=one(s,'progress:u.creativeMinutes/l.minutes}),(0,R.jsx)(Et,{icon:(0,R.jsx)(B,{type:~健身~}),label:~健身~,value:~${u.gymCount}次~,progress:u.gymCount/2,tone:~green~})]}),u.nodeCount>l.nodes','progress:u.creativeMinutes/l.minutes}),l.daysEnabled&&'+J('Et','{icon:'+J('~span~','{className:~phase2-metric-days-icon~,children:~✧~}')+',label:~创作天数~,value:~${u.creativeDays}/${l.days}~,progress:u.creativeDays/l.days}')+']}),'+J('Phase2Habits.HabitProgress','{weekStart:c,sessions:r}')+',l.nodesEnabled&&u.nodeCount>l.nodes')
+    s=one(s,'progress:u.creativeMinutes/l.minutes}),(0,R.jsx)(Et,{icon:(0,R.jsx)(B,{type:~健身~}),label:~健身~,value:~${u.gymCount}次~,progress:u.gymCount/2,tone:~green~})]}),u.nodeCount>l.nodes','progress:u.creativeMinutes/l.minutes}),'+J('Phase2Habits.HomeHabitMetrics','{weekStart:c,sessions:r,Metric:Et,gymIcon:'+J('B','{type:~健身~}')+'}')+',l.daysEnabled&&'+J('Et','{icon:'+J('~span~','{className:~phase2-metric-days-icon~,children:~✧~}')+',label:~创作天数~,value:~${u.creativeDays}/${l.days}~,progress:u.creativeDays/l.days}')+']}),l.nodesEnabled&&u.nodeCount>l.nodes')
     s=one(s,'children:p.has(t)?~完成~:e.type})]','children:p.has(t)?~完成~:e.type}),'+J('Phase2Habits.HabitPlanIcons','{ids:phase2PlanIds(e)}')+']')
     return one(s,'children:~还没有创作记录。~})]})]})]})','children:~还没有创作记录。~})]}),'+J('Phase2Profile.ProfileSignature')+']})]})')
 s=extend(s,'Tt','Et',home)
@@ -119,6 +120,12 @@ const Phase2Profile=createProfile({React:_,store:L,db:P});
 const Phase2Habits=createHabits({React:_,store:L,db:P,getWeekStart:C,toDateKey:b,addDays:x});
 const Phase2Configuration=createActivitiesGoals({React:_,store:L,db:P,getWeekStart:C,addDays:x,activityIcon:et});
 const Phase2Settings=createSettingsShell({React:_,profile:Phase2Profile,habits:Phase2Habits,configuration:Phase2Configuration});
+function Phase2HomeControls({goTo,showSeal,passed}){
+  const h=_.createElement;
+  return h("div",{className:"phase2-home-controls"},
+    showSeal&&h("span",{className:"status-seal"+(passed?" passed":"")},passed?"达标":"进行中"),
+    h("button",{type:"button",className:"text-button phase2-home-settings",onClick:()=>goTo("settings")},"设置"));
+}
 function Phase2PlanTarget({weekStart}){
   const goals=L(state=>state.goals),target=A(goals,weekStart);
   const labels=[target.nodesEnabled&&target.nodes+" 个节点",target.minutesEnabled&&target.minutes/60+" 小时",target.daysEnabled&&target.days+" 天"].filter(Boolean);

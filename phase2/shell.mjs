@@ -12,7 +12,8 @@ export function createSettingsShell({React, profile, habits, configuration}) {
       h('header',{className:'card phase2-settings-head'},
         h('button',{type:'button',className:'text-button',onClick:()=>tab?setTab(''):back()},tab?'返回设置':'返回首页'),
         h('p',{className:'eyebrow'},'星球手记'),
-        h('h1',null,heading)),
+        h('h1',null,heading),
+        !tab&&h('p',{className:'phase2-settings-notice'},'test 版 · 数据独立，不影响正式版')),
       !tab?h('div',{className:'phase2-settings-menu'},sections.map(([id,title,detail])=>
         h('button',{key:id,type:'button',className:'card',onClick:()=>setTab(id)},
           h('b',null,title),h('span',null,detail)))):null,

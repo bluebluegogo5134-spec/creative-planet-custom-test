@@ -4,10 +4,14 @@
 .phase2-settings .phase2-settings-menu{display:grid;gap:.65rem}
 .phase2-settings-menu button{color:inherit;text-align:left;min-height:68px;display:grid;gap:.25rem;padding:.85rem 1rem;cursor:pointer}
 .phase2-settings-menu span{font-size:.86rem;color:#546877}
-.phase2-home-settings{display:flex;justify-content:flex-end;padding:0 .25rem}
-.phase2-home-settings .text-button{min-height:44px}
-.phase2-settings button:focus-visible,.phase2-home-settings button:focus-visible{outline:2px solid #496d7a;outline-offset:3px}
-.phase2-creative-goals .metric-grid{grid-template-columns:repeat(auto-fit,minmax(74px,1fr))}
+.phase2-home-controls{display:flex;align-items:flex-start;gap:4px;flex:none}
+.phase2-home-controls .phase2-home-settings{position:relative;min-height:29px;padding:2px 4px;margin:0 -2px 0 0;white-space:nowrap;font-weight:500}
+.phase2-home-controls .phase2-home-settings::after{content:"";position:absolute;inset:-7px -4px}
+.phase2-settings button:focus-visible,.phase2-home-settings:focus-visible{outline:2px solid #496d7a;outline-offset:3px}
+.phase2-creative-goals .metric-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.phase2-creative-goals .metric-label{overflow-wrap:anywhere}
 .phase2-goal-lines{display:flex;flex-wrap:wrap;gap:.2rem .7rem;font-size:.83rem}
 .phase2-metric-days-icon{font-size:1.05rem;color:#9c7655}
 .phase2-review-progress{margin:.7rem 0 0}
+
+.phase2-settings-notice{margin:.25rem 0 0;font-size:.75rem;color:#546877}
