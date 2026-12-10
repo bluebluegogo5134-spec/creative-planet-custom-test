@@ -8,7 +8,7 @@ modules=root/'phase2'
 base='index-voyage-4b33e7b2b.js'
 logbase='voyage-logbook-c0e50ce10.js'
 files=['shell','profile','habits','activities-goals']
-revision=sha256(b''.join((modules/(f+s)).read_bytes() for f in files for s in ['.mjs','.css'])+(modules/'backup.mjs').read_bytes()+(modules/'habit-plan.mjs').read_bytes()+(modules/'plan-activity.mjs').read_bytes()+b''.join(p.read_bytes() for p in sorted((modules/'assets').glob('*.webp')))).hexdigest()[:12]
+revision=sha256(Path(__file__).read_bytes()+b''.join((modules/(f+s)).read_bytes() for f in files for s in ['.mjs','.css'])+(modules/'backup.mjs').read_bytes()+(modules/'habit-plan.mjs').read_bytes()+(modules/'plan-activity.mjs').read_bytes()+b''.join(p.read_bytes() for p in sorted((modules/'assets').glob('*.webp')))).hexdigest()[:12]
 def one(s,a,b):
     a=a.replace('~',chr(96));b=b.replace('~',chr(96))
     if s.count(a)!=1: raise ValueError(f'Expected unique baseline anchor: {a[:180]!r}, found {s.count(a)}')
@@ -75,7 +75,9 @@ def home(s):
     s=one(s,'children:[(0,R.jsx)(Et,{icon:(0,R.jsx)(B,{type:~自由~})','children:[l.nodesEnabled&&(0,R.jsx)(Et,{icon:(0,R.jsx)(B,{type:~自由~})')
     s=one(s,'progress:u.nodeCount/l.nodes}),(0,R.jsx)(Et,{icon:','progress:u.nodeCount/l.nodes}),l.minutesEnabled&&(0,R.jsx)(Et,{icon:')
     s=one(s,'progress:u.creativeMinutes/l.minutes}),(0,R.jsx)(Et,{icon:(0,R.jsx)(B,{type:~健身~}),label:~健身~,value:~${u.gymCount}次~,progress:u.gymCount/2,tone:~green~})]}),u.nodeCount>l.nodes','progress:u.creativeMinutes/l.minutes}),'+J('Phase2Habits.HomeHabitMetrics','{weekStart:c,sessions:r,Metric:Et,gymIcon:'+J('B','{type:~健身~}')+'}')+',l.daysEnabled&&'+J('Et','{icon:'+J('~span~','{className:~phase2-metric-days-icon~,children:~✧~}')+',label:~创作天数~,value:~${u.creativeDays}/${l.days}~,progress:u.creativeDays/l.days}')+']}),l.nodesEnabled&&u.nodeCount>l.nodes')
-    s=one(s,J('~span~','{children:xt(e.type,~week-feather-icon~)}')+','+J('~small~','{children:p.has(t)?~完成~:e.type}'),J('Phase2HomeDayPlan','{item:e,complete:p.has(t)}'))
+    start='return(0,R.jsxs)(~div~,{className:~day-chip ${p.has(t)?~done~:~~}~,children:['
+    old=start+J('~b~','{children:e.dayLabel.replace(~周~,~~)}')+','+J('~span~','{children:xt(e.type,~week-feather-icon~)}')+','+J('~small~','{children:p.has(t)?~完成~:e.type}')+']},e.id)'
+    s=one(s,old,'return (0,R.jsx)(Phase2HomeDayPlan,{item:e,dateKey:t,sessions:r,creativeComplete:p.has(t)},e.id)')
 
     return one(s,'children:~还没有创作记录。~})]})]})]})','children:~还没有创作记录。~})]}),'+J('Phase2Profile.ProfileSignature')+']})]})')
 s=extend(s,'Tt','Et',home)
@@ -129,7 +131,7 @@ imports='''
 import {createSettingsShell} from "../phase2/shell.mjs?v=REV";
 import {createProfile} from "../phase2/profile.mjs?v=REV";
 import {createHabits} from "../phase2/habits.mjs?v=REV";
-import {activePlanHabits,resolveDayHabits,planVisual,toggleDayHabit} from "../phase2/habit-plan.mjs?v=REV";
+import {activePlanHabits,resolveDayHabits,planVisual,toggleDayHabit,homeDayHabitStatus} from "../phase2/habit-plan.mjs?v=REV";
 import {createActivitiesGoals,weeklyPlanCopy,resolveCoreTarget as phase2CoreTarget,summarizeCoreWeek as phase2Summary} from "../phase2/activities-goals.mjs?v=REV";
 import {planActivitySnapshot,viewPlanActivity} from "../phase2/plan-activity.mjs?v=REV";
 import {validBackup as phase2ValidBackup,historicalActivityRow as phase2History} from "../phase2/backup.mjs?v=REV";
@@ -178,21 +180,34 @@ function phase2PlanIcon({base,activity,icon,className}){
   if(base==="创作"&&activity?.icon&&activity.icon!=="feather")return h(et,{name:activity.icon,className:"phase2-plan-type-art "+className});
   return icon(base,className);
 }
-function Phase2PlanDayArt({item,config,icon,home=false,complete=false}){
-  const h=_.createElement,{base,habitsOnly,selected,label}=planVisual(item,config);
+function Phase2PlanDayArt({item,config,icon,home=false,complete=false,status}){
+  const h=_.createElement,{base,habitsOnly,selected,label}=status??planVisual(item,config);
   const activity=viewPlanActivity(item,L(s=>s.activities));
-  const slots=habitsOnly?2:1, shown=selected.slice(0,slots);
-  const showBase=!habitsOnly;
+  const slots=habitsOnly?2:1, shown=selected.slice(0,slots), hidden=selected.slice(slots);
+  const hiddenDone=hidden.filter(habit=>status?.done.has(habit.id)).length;
+  const names=selected.map(x=>x.name+(status?(status.done.has(x.id)?"已打卡":"未打卡"):"")).join("、");
   return h(_.Fragment,null,
-    h("span",{className:"phase2-day-art"+(selected.length?" with-habits":""),title:selected.map(x=>x.name).join("、")},
-      showBase&&phase2PlanIcon({base,activity,icon,className:home?"week-feather-icon":"calendar-feather-icon"}),
-      ...shown.map(habit=>h(Phase2HabitArt,{key:habit.id,habit,icon,className:"phase2-day-habit-art"})),
-      selected.length>shown.length&&h("i",{className:"phase2-day-more"},"+"+(selected.length-shown.length))),
+    h("span",{className:"phase2-day-art"+(selected.length?" with-habits":""),title:names},
+      !habitsOnly&&phase2PlanIcon({base,activity,icon,className:home?"week-feather-icon":"calendar-feather-icon"}),
+      ...shown.map(habit=>{
+        const art=h(Phase2HabitArt,{habit,icon,className:"phase2-day-habit-art"});
+        if(!status)return _.cloneElement(art,{key:habit.id});
+        const done=status.done.has(habit.id);
+        return h("span",{key:habit.id,className:"phase2-day-habit",role:"img","aria-label":habit.name+(done?"已打卡":"未打卡")},art,
+          done&&h("span",{className:"phase2-habit-check","aria-hidden":true},"✓"));
+      }),
+      hidden.length>0&&h("i",{className:"phase2-day-more","aria-hidden":home?true:undefined},hiddenDone?"✓"+hiddenDone+"/"+hidden.length:"+"+hidden.length),
+      home&&hidden.length>0&&h("span",{className:"phase2-day-sr-only"},hidden.map(habit=>habit.name+(status.done.has(habit.id)?"已打卡":"未打卡")).join("、"))),
     h("small",null,complete?"完成":activity?.name??label));
 }
-function Phase2HomeDayPlan({item,complete}){
+function Phase2HomeDayPlan({item,dateKey,sessions,creativeComplete}){
   const {config}=Phase2Habits.useHabits();
-  return _.createElement(Phase2PlanDayArt,{item,complete,config,icon:xt,home:true});
+  const status=homeDayHabitStatus(item,config,dateKey,sessions);
+  const complete=creativeComplete||status.allDone;
+  const h=_.createElement;
+  return h("div",{className:"day-chip"+(complete?" done":""),"data-date":dateKey},
+    h("b",null,item.dayLabel.replace("周","")),
+    h(Phase2PlanDayArt,{item,complete,config,status,icon:xt,home:true}));
 }
 function Phase2DayChoices({item,types,icon,config,change}){
   const h=_.createElement,{base,habitsOnly,selected}=planVisual(item,config);

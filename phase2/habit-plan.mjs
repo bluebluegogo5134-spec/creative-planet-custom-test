@@ -1,4 +1,4 @@
-import {GYM_HABIT_ID,habitIdsOfPlan,normalizeHabits} from './habits.mjs'
+import {GYM_HABIT_ID,countHabit,habitIdsOfPlan,normalizeHabits} from './habits.mjs'
 
 export function activePlanHabits(config) {
   const data=config??normalizeHabits()
@@ -30,4 +30,20 @@ export function toggleDayHabit(day,currentIds,id) {
   const ids=currentIds.includes(id)?currentIds.filter(x=>x!==id):[...currentIds,id]
   const type=day?.type==='自由'&&ids.length?'健身':day?.type==='健身'&&!ids.length?'自由':day.type
   return {ids,type}
+}
+
+// The homepage reflects actual check-ins by day and habit, without rewriting the plan.
+export function homeDayHabitStatus(day,config,dateKey,sessions=[]) {
+  const visual=planVisual(day,config)
+  const done=new Set()
+  const selected=[...visual.selected]
+  for (const habit of activePlanHabits(config)) {
+    if (!countHabit(config??normalizeHabits(),habit.id,dateKey,dateKey,sessions)) continue
+    done.add(habit.id)
+    if (!selected.some(item=>item.id===habit.id)) selected.push(habit)
+  }
+  const habitsOnly=visual.base==='自由'&&selected.length>0
+  return {...visual,selected,done,habitsOnly,
+    label:habitsOnly?selected[0].name:visual.label,
+    allDone:habitsOnly&&selected.every(habit=>done.has(habit.id))}
 }
